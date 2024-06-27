@@ -1,0 +1,8 @@
+# Ignorar la carpeta node_modules
+node_modules/
+
+# Otros ejemplos de reglas comunes
+.env
+.DS_Store
+/dist/
+/logs/
