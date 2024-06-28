@@ -1,9 +1,16 @@
 const mongoose = require('mongoose');
+const Schema = mongoose.Schema;
 
-const MapSchema = new mongoose.Schema({
+const mapSchema = new Schema({
     name: { type: String, required: true },
-    coordinates: { type: [Number], required: true },
-    description: { type: String },
-}, { timestamps: true });
+    description: { type: String, required: true },
+    coordinates: {
+        type: [Number], // Esto especifica un array de números (latitud y longitud)
+        required: true
+    },
+    resources: { type: [String] } // Asumiendo que 'resources' es un array de strings
+});
 
-module.exports = mongoose.model('Map', MapSchema);
+const Map = mongoose.model('Map', mapSchema);
+
+module.exports = Map;

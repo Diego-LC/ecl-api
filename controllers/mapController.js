@@ -1,10 +1,11 @@
 const Map = require('../models/Map');
 
+
 exports.createMap = async (req, res) => {
-    const { name, coordinates, description } = req.body;
+    const { name, coordinates, description, resources } = req.body;
 
     try {
-        const map = new Map({ name, coordinates, description });
+        const map = new Map({ name, coordinates, description, resources });
         await map.save();
         res.status(201).json(map);
     } catch (error) {
