@@ -12,7 +12,7 @@ COPY . .
 RUN npm install
 
 # Compila tu aplicación (si es necesario)
-RUN npm run build
+# RUN npm run build
 
 # Etapa de producción
 FROM node:18-alpine
