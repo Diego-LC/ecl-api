@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  api:
+    image: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/ecl-api:latest  
+    build:
+      context: ./ecl-api  
+    ports:
+      - "3000:3000"  
+    environment:
+      - NODE_ENV=production
+    restart: always  
+
+  
