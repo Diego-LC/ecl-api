@@ -12,5 +12,6 @@ services:
       - PORT=${PORT}
       - MONGO_URI=${MONGO_URI}
       - JWT_SECRET=${JWT_SECRET}
+      - CLAVE_CORREO=${CLAVE_CORREO}
       
     restart: always
