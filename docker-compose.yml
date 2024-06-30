@@ -2,9 +2,8 @@ version: '3.8'
 
 services:
   api:
-    image: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/ecl-api:latest  
-    build:
-      context: ./ecl-api  
+    image: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/emergenciaschile/ecl-api:latest
+      
     ports:
       - "3000:3000"  
     environment:
