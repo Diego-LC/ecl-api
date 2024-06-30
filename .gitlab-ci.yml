@@ -1,0 +1,43 @@
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  API_IMAGE: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/emergenciaschile/ecl-api:latest
+
+stages:
+  - build
+  - deploy
+
+build:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker build -t $API_IMAGE $CI_PROJECT_DIR
+    - docker push $API_IMAGE
+  only:
+    - develop
+
+deploy:
+  stage: deploy
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $SERVER_IP_DEV >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+
+  script:
+    - scp $CI_PROJECT_DIR/docker-compose.yml $SERVER_USER_DEV@$SERVER_IP_DEV:~/ecl-api/
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" $CI_REGISTRY"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker-compose --file ~/ecl-api/docker-compose.yml down -v"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker system prune -f"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker pull \"$API_IMAGE\""
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker-compose --file ~/ecl-api/docker-compose.yml up -d"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "rm -rf ~/ecl-api/docker-compose.yml"
+
+  only:
+    - develop
