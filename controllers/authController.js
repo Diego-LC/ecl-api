@@ -67,10 +67,10 @@ exports.forgotPassword = async (req, res) => {
         });
 
         const mailOptions = {
-            to: user.email,
+            to: user.email, 
             from: 's.lefiqueo01@ufromail.cl',
             subject: 'Restablecer contraseña',
-            text: `Ve al siguiente link para restablecer tu contraseña: http://localhost/reset/${token}`
+            text: `Ve al siguiente link para restablecer tu contraseña: http://localhost:5173/reset/${token}`
         };
 
         await transporter.sendMail(mailOptions);
