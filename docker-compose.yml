@@ -11,4 +11,6 @@ services:
       - NODE_ENV=production
       - PORT=${PORT}
       - MONGO_URI=${MONGO_URI}
+      - JWT_SECRET=${JWT_SECRET}
+      
     restart: always
