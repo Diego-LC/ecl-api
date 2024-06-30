@@ -36,7 +36,7 @@ deploy:
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "export PORT=$PORT && export MONGO_URI=$MONGO_URI && export JWT_SECRET=$JWT_SECRET && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker system prune -f"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker pull \"$API_IMAGE\""
-    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "export PORT=$PORT && export MONGO_URI=$MONGO_URI && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "export PORT=$PORT && export MONGO_URI=$MONGO_URI && export JWT_SECRET=$JWT_SECRET && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "rm -rf ~/ecl-api/docker-compose.yml"
 
   only:
