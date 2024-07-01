@@ -9,6 +9,7 @@ dotenv.config();
 connectDB();
 
 // Middleware
+app.use('/uploads', express.static('uploads'));
 app.use(express.json());
 const allowedOrigins = [
     'http://localhost:5173',

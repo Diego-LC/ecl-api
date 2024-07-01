@@ -2,7 +2,6 @@ const Map = require('../models/Map');
 const multer = require('multer');
 
 const upload = multer({ dest: 'uploads/' }); // Directorio donde se guardarán temporalmente los archivos
-
 exports.createMap = async (req, res) => {
     const { name, description, coordinates, resources } = req.body;
 
@@ -11,9 +10,9 @@ exports.createMap = async (req, res) => {
         const map = new Map({
             name,
             description,
-            coordinates,
+            coordinates: JSON.parse(coordinates), // Parsear el JSON de las coordenadas
             resources,
-            image: req.file.filename // Guardar el nombre del archivo de la imagen en la base de datos
+            image: req.file ? req.file.filename : null // Guardar el nombre del archivo de la imagen en la base de datos
         });
 
         // Guardar el mapa en la base de datos
@@ -26,6 +25,7 @@ exports.createMap = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
+
 
 exports.getAllMaps = async (req, res) => {
     try {
