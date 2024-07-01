@@ -27,4 +27,4 @@ COPY --from=build-stage /app .
 EXPOSE 3000
 
 # Comando para ejecutar tu aplicación de Express.js
-CMD ["node", "app.js"]  
+CMD ["node", "server.js"]

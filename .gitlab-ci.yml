@@ -33,11 +33,12 @@ deploy:
   script:
     - scp $CI_PROJECT_DIR/docker-compose.yml $SERVER_USER_DEV@$SERVER_IP_DEV:~/ecl-api/
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" $CI_REGISTRY"
-    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker-compose --file ~/ecl-api/docker-compose.yml down -v"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "export PORT=$PORT && export MONGO_URI=$MONGO_URI && export JWT_SECRET=$JWT_SECRET && export CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker system prune -f"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker pull \"$API_IMAGE\""
-    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "docker-compose --file ~/ecl-api/docker-compose.yml up -d"
+    - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "export PORT=$PORT && export MONGO_URI=$MONGO_URI && export JWT_SECRET=$JWT_SECRET && export CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
     - ssh $SERVER_USER_DEV@$SERVER_IP_DEV "rm -rf ~/ecl-api/docker-compose.yml"
 
   only:
     - develop
+
