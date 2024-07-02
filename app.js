@@ -15,7 +15,9 @@ const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:5175',
-    'http://200.13.4.195:4200'
+    'http://200.13.4.195:4200',
+    'http://200.13.4.195:4201',
+    'http://200.13.4.195:4202'
 ];
 
 app.use(cors({
