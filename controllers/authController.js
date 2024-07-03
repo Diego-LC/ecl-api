@@ -45,6 +45,13 @@ exports.login = async (req, res) => {
 
 exports.forgotPassword = async (req, res) => {
     const { email } = req.body;
+    const frontendPort = req.headers['x-frontend-port']; // Obtener el puerto del frontend desde la cabecera
+
+    // Validar el puerto recibido
+    const validPorts = ['4200', '4201', '4202'];
+    if (!validPorts.includes(frontendPort)) {
+        return res.status(400).json({ message: 'Invalid frontend port' });
+    }
 
     try {
         const user = await User.findOne({ email });
@@ -70,7 +77,7 @@ exports.forgotPassword = async (req, res) => {
             to: user.email, 
             from: 's.lefiqueo01@ufromail.cl',
             subject: 'Restablecer contraseña',
-            text: `Ve al siguiente link para restablecer tu contraseña: http://http://200.13.4.195:4200/reset/${token}`
+            text: `Ve al siguiente link para restablecer tu contraseña: http://200.13.4.195:${frontendPort}/reset/${token}`
         };
 
         await transporter.sendMail(mailOptions);
@@ -79,6 +86,7 @@ exports.forgotPassword = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
+
 
 exports.resetPassword = async (req, res) => {
     const { token } = req.params;
