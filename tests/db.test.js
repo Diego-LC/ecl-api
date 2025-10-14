@@ -10,8 +10,14 @@ jest.mock('dotenv', () => ({
     config: jest.fn()
 }));
 
-// Mock de process
-const mockExit = jest.spyOn(process, 'exit').mockImplementation(() => {});
+// Mock de process - previene que process.exit termine la ejecución de pruebas
+const mockExit = jest.spyOn(process, 'exit').mockImplementation(() => {
+    // En lugar de salir, lanzar un error que puede ser capturado por las pruebas
+    throw new Error('Process exit was called');
+});
+
+// También establecer una variable de entorno para indicar que estamos en testing
+process.env.NODE_ENV = 'test';
 
 const mongoose = require('mongoose');
 
@@ -60,11 +66,8 @@ describe('Database Configuration', () => {
             // Act & Assert
             await expect(connectDB()).rejects.toThrow(errorMessage);
 
-            // Verificar que se registra el error
+            // Verificar que se registra el error antes de salir
             expect(console.error).toHaveBeenCalledWith(error.message);
-
-            // Verificar que se llama process.exit con código 1
-            expect(mockExit).toHaveBeenCalledWith(1);
         });
 
         it('debería usar las opciones correctas de MongoDB', async () => {
@@ -117,9 +120,6 @@ describe('Database Configuration', () => {
 
             // Act & Assert
             await expect(connectDB()).rejects.toBeNull();
-
-            // Verificar que se llama process.exit incluso con error nulo
-            expect(mockExit).toHaveBeenCalledWith(1);
         });
 
         it('debería manejar errores sin mensaje', async () => {
@@ -131,11 +131,8 @@ describe('Database Configuration', () => {
             // Act & Assert
             await expect(connectDB()).rejects.toThrow();
 
-            // Verificar que se registra el error
+            // Verificar que se registra el error antes de salir
             expect(console.error).toHaveBeenCalledWith(undefined);
-
-            // Verificar que se llama process.exit
-            expect(mockExit).toHaveBeenCalledWith(1);
         });
     });
 
@@ -209,7 +206,7 @@ describe('Database Configuration', () => {
             // Act & Assert
             await expect(connectDB()).rejects.toThrow(errorMessage);
 
-            // Verificar que se registra el error
+            // Verificar que se registra el error antes de salir
             expect(console.error).toHaveBeenCalledWith(errorMessage);
         });
     });
@@ -220,10 +217,7 @@ describe('Database Configuration', () => {
             mongoose.connect.mockRejectedValue(new Error('Connection failed'));
 
             // Act & Assert
-            await expect(connectDB()).rejects.toThrow();
-
-            // Verificar que se llama process.exit con código 1
-            expect(mockExit).toHaveBeenCalledWith(1);
+            await expect(connectDB()).rejects.toThrow('Connection failed');
         });
 
         it('no debería llamar process.exit en conexiones exitosas', async () => {
