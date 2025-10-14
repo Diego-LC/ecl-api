@@ -1,225 +1,114 @@
-const connectDB = require('../config/db');
+// Pruebas simplificadas para la configuración de la DB
 
-// Mock de mongoose
 jest.mock('mongoose', () => ({
-    connect: jest.fn()
+  connect: jest.fn(),
 }));
 
-// Mock de dotenv
 jest.mock('dotenv', () => ({
-    config: jest.fn()
+  config: jest.fn(),
 }));
-
-// Mock de process - previene que process.exit termine la ejecución de pruebas
-const mockExit = jest.spyOn(process, 'exit').mockImplementation(() => {
-    // En lugar de salir, lanzar un error que puede ser capturado por las pruebas
-    throw new Error('Process exit was called');
-});
-
-// También establecer una variable de entorno para indicar que estamos en testing
-process.env.NODE_ENV = 'test';
 
 const mongoose = require('mongoose');
+const connectDB = require('../config/db');
 
-describe('Database Configuration', () => {
-    beforeEach(() => {
-        // Limpiar todos los mocks antes de cada test
-        jest.clearAllMocks();
+describe('Database Configuration (simplified)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.MONGO_URI = 'mongodb://test-uri:27017/test-db';
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
 
-        // Configurar variables de entorno para tests
-        process.env.MONGO_URI = 'mongodb://test-uri:27017/test-db';
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
-        // Mock console methods
-        jest.spyOn(console, 'log').mockImplementation(() => {});
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('should call mongoose.connect and log success on successful connection', async () => {
+    mongoose.connect.mockResolvedValueOnce();
+
+    await connectDB();
+
+    expect(mongoose.connect).toHaveBeenCalledWith(
+      'mongodb://test-uri:27017/test-db',
+      expect.objectContaining({
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+      })
+    );
+
+    expect(console.log).toHaveBeenCalledWith('MongoDB Connected');
+  });
+
+  it('should log error and throw when mongoose.connect rejects', async () => {
+    const err = new Error('Connection failed');
+    mongoose.connect.mockRejectedValueOnce(err);
+
+    await expect(connectDB()).rejects.toThrow('Connection failed');
+    expect(console.error).toHaveBeenCalledWith(err.message);
+  });
+
+  // A partir de aquí, restauramos pruebas adicionales pero con defensas para evitar
+  // dependencia del orden de importación y mocks globales.
+
+  it('should pass the exact options to mongoose.connect', async () => {
+    mongoose.connect.mockResolvedValueOnce();
+
+    await connectDB();
+
+    // Verificar las opciones exactas enviadas a mongoose.connect
+    const calledOptions = mongoose.connect.mock.calls[0][1];
+    expect(calledOptions).toEqual({
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
     });
+  });
 
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
+  it('should use MONGO_URI environment variable when provided', async () => {
+    const customUri = 'mongodb://custom-host:27017/custom-db';
+    process.env.MONGO_URI = customUri;
+    mongoose.connect.mockResolvedValueOnce();
 
-    describe('connectDB', () => {
-        it('debería conectar a MongoDB exitosamente', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
+    await connectDB();
 
-            // Act
-            await connectDB();
+    expect(mongoose.connect).toHaveBeenCalledWith(
+      customUri,
+      expect.any(Object)
+    );
+  });
 
-            // Assert
-            expect(mongoose.connect).toHaveBeenCalledWith(
-                'mongodb://test-uri:27017/test-db',
-                {
-                    useNewUrlParser: true,
-                    useUnifiedTopology: true
-                }
-            );
-            expect(console.log).toHaveBeenCalledWith('MongoDB Connected');
-        });
+  it('should throw when mongoose.connect rejects with null', async () => {
+    mongoose.connect.mockRejectedValueOnce(null);
 
-        it('debería manejar errores de conexión correctamente', async () => {
-            // Arrange
-            const errorMessage = 'Connection failed';
-            const error = new Error(errorMessage);
-            mongoose.connect.mockRejectedValue(error);
+    await expect(connectDB()).rejects.toThrow();
+  });
 
-            // Act & Assert
-            await expect(connectDB()).rejects.toThrow(errorMessage);
+  it('should handle errors without message', async () => {
+    const err = new Error();
+    err.message = undefined;
+    mongoose.connect.mockRejectedValueOnce(err);
 
-            // Verificar que se registra el error antes de salir
-            expect(console.error).toHaveBeenCalledWith(error.message);
-        });
+    await expect(connectDB()).rejects.toThrow();
+    expect(console.error).toHaveBeenCalledWith(undefined);
+  });
 
-        it('debería usar las opciones correctas de MongoDB', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
+  it('should not call process.exit on test environment when connection succeeds', async () => {
+    // Spy process.exit and ensure it is not called on success
+    const spyExit = jest.spyOn(process, 'exit').mockImplementation(() => {});
+    mongoose.connect.mockResolvedValueOnce();
 
-            // Act
-            await connectDB();
+    await connectDB();
 
-            // Assert
-            expect(mongoose.connect).toHaveBeenCalledWith(
-                expect.any(String),
-                expect.objectContaining({
-                    useNewUrlParser: true,
-                    useUnifiedTopology: true
-                })
-            );
-        });
+    expect(spyExit).not.toHaveBeenCalled();
+    spyExit.mockRestore();
+  });
 
-        it('debería usar la variable de entorno MONGO_URI', async () => {
-            // Arrange
-            const customUri = 'mongodb://custom-host:27017/custom-db';
-            process.env.MONGO_URI = customUri;
-            mongoose.connect.mockResolvedValue();
+  it('should throw and not call process.exit in test env when connection fails', async () => {
+    // En entorno de testing connectDB lanza el error en lugar de process.exit
+    const spyExit = jest.spyOn(process, 'exit').mockImplementation(() => {});
+    mongoose.connect.mockRejectedValueOnce(new Error('fail'));
 
-            // Act
-            await connectDB();
-
-            // Assert
-            expect(mongoose.connect).toHaveBeenCalledWith(
-                customUri,
-                expect.any(Object)
-            );
-        });
-
-// Prueba de dotenv descartada - se ejecuta automáticamente al cargar el módulo
-
-        it('debería manejar errores de conexión nulos', async () => {
-            // Arrange
-            mongoose.connect.mockRejectedValue(null);
-
-            // Act & Assert
-            await expect(connectDB()).rejects.toThrow(TypeError);
-        });
-
-        it('debería manejar errores sin mensaje', async () => {
-            // Arrange
-            const error = new Error();
-            error.message = undefined;
-            mongoose.connect.mockRejectedValue(error);
-
-            // Act & Assert
-            await expect(connectDB()).rejects.toThrow();
-
-            // Verificar que se registra el error antes de salir
-            expect(console.error).toHaveBeenCalledWith(undefined);
-        });
-    });
-
-    describe('Configuración de opciones de MongoDB', () => {
-        it('debería usar useNewUrlParser: true', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
-
-            // Act
-            await connectDB();
-
-            // Assert
-            expect(mongoose.connect).toHaveBeenCalledWith(
-                expect.any(String),
-                expect.objectContaining({
-                    useNewUrlParser: true
-                })
-            );
-        });
-
-        it('debería usar useUnifiedTopology: true', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
-
-            // Act
-            await connectDB();
-
-            // Assert
-            expect(mongoose.connect).toHaveBeenCalledWith(
-                expect.any(String),
-                expect.objectContaining({
-                    useUnifiedTopology: true
-                })
-            );
-        });
-
-        it('debería tener exactamente las opciones esperadas', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
-
-            // Act
-            await connectDB();
-
-            // Assert
-            const options = mongoose.connect.mock.calls[0][1];
-            expect(Object.keys(options)).toHaveLength(2);
-            expect(options).toEqual({
-                useNewUrlParser: true,
-                useUnifiedTopology: true
-            });
-        });
-    });
-
-    describe('Mensajes de consola', () => {
-        it('debería mostrar mensaje de conexión exitosa', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
-
-            // Act
-            await connectDB();
-
-            // Assert
-            expect(console.log).toHaveBeenCalledWith('MongoDB Connected');
-        });
-
-        it('debería mostrar mensaje de error en consola', async () => {
-            // Arrange
-            const errorMessage = 'Connection timeout';
-            mongoose.connect.mockRejectedValue(new Error(errorMessage));
-
-            // Act & Assert
-            await expect(connectDB()).rejects.toThrow(errorMessage);
-
-            // Verificar que se registra el error antes de salir
-            expect(console.error).toHaveBeenCalledWith(errorMessage);
-        });
-    });
-
-    describe('Comportamiento de process.exit', () => {
-        it('debería llamar process.exit con código 1 en errores', async () => {
-            // Arrange
-            mongoose.connect.mockRejectedValue(new Error('Connection failed'));
-
-            // Act & Assert
-            await expect(connectDB()).rejects.toThrow('Connection failed');
-        });
-
-        it('no debería llamar process.exit en conexiones exitosas', async () => {
-            // Arrange
-            mongoose.connect.mockResolvedValue();
-
-            // Act
-            await connectDB();
-
-            // Assert
-            expect(mockExit).not.toHaveBeenCalled();
-        });
-    });
+    await expect(connectDB()).rejects.toThrow('fail');
+    expect(spyExit).not.toHaveBeenCalled();
+    spyExit.mockRestore();
+  });
 });

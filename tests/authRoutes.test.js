@@ -1,0 +1,119 @@
+const request = require('supertest');
+const express = require('express');
+
+// Crear aplicación Express simple para testing
+const app = express();
+app.use(express.json());
+
+// Mock del controlador ANTES de requerir las rutas
+jest.doMock('../controllers/authController', () => ({
+    register: jest.fn((req, res) => res.status(201).json({ message: 'User registered successfully' })),
+    login: jest.fn((req, res) => res.status(200).json({ token: 'mock-token', role: 'voluntario', name: 'Test User' })),
+    forgotPassword: jest.fn((req, res) => res.status(200).json({ message: 'Correo de recuperacion enviado' })),
+    resetPassword: jest.fn((req, res) => res.status(200).json({ message: 'Se ha cambiado la contraseña' }))
+}));
+
+const authRoutes = require('../routes/authRoutes');
+app.use('/auth', authRoutes);
+
+const authController = require('../controllers/authController');
+
+describe('Auth Routes', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    describe('POST /auth/register', () => {
+        it('debería registrar un usuario correctamente', async () => {
+            const userData = {
+                name: 'Juan Pérez',
+                email: 'juan@example.com',
+                password: 'password123',
+                role: 'voluntario'
+            };
+
+            const response = await request(app)
+                .post('/auth/register')
+                .send(userData)
+                .expect(201);
+
+            expect(response.body).toEqual({ message: 'User registered successfully' });
+            expect(authController.register).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('POST /auth/login', () => {
+        it('debería hacer login correctamente', async () => {
+            const loginData = {
+                email: 'juan@example.com',
+                password: 'password123'
+            };
+
+            const response = await request(app)
+                .post('/auth/login')
+                .send(loginData)
+                .expect(200);
+
+            expect(response.body).toHaveProperty('token', 'mock-token');
+            expect(response.body).toHaveProperty('role', 'voluntario');
+            expect(response.body).toHaveProperty('name', 'Test User');
+            expect(authController.login).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('POST /auth/forgot-password', () => {
+        it('debería enviar email de recuperación correctamente', async () => {
+            const emailData = {
+                email: 'juan@example.com'
+            };
+
+            const response = await request(app)
+                .post('/auth/forgot-password')
+                .set('x-frontend-port', '4200')
+                .send(emailData)
+                .expect(200);
+
+            expect(response.body).toEqual({ message: 'Correo de recuperacion enviado' });
+            expect(authController.forgotPassword).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('POST /auth/reset/:token', () => {
+        it('debería resetear contraseña correctamente', async () => {
+            const resetData = {
+                password: 'newPassword123'
+            };
+
+            const response = await request(app)
+                .post('/auth/reset/valid-token')
+                .send(resetData)
+                .expect(200);
+
+            expect(response.body).toEqual({ message: 'Se ha cambiado la contraseña' });
+            expect(authController.resetPassword).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('Validación de rutas', () => {
+        it('debería tener todas las rutas definidas correctamente', async () => {
+            // Verificar que las rutas existen haciendo requests
+            await request(app).post('/auth/register').expect(201);
+            await request(app).post('/auth/login').expect(200);
+            await request(app).post('/auth/forgot-password').expect(200);
+            await request(app).post('/auth/reset/token').expect(200);
+        });
+
+        it('debería usar el prefijo /auth correctamente', async () => {
+            const response = await request(app)
+                .post('/auth/register')
+                .send({
+                    name: 'Test User',
+                    email: 'test@example.com',
+                    password: 'password123',
+                    role: 'voluntario'
+                });
+
+            expect(response.status).toBe(201);
+        });
+    });
+});
