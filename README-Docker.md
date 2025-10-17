@@ -4,7 +4,6 @@ Esta configuración permite ejecutar la API de EmergenciasChile con diferentes o
 
 ## Arquitectura
 
-
 ### API conectada a MongoDB independiente
 
 - **Servicio API**: Aplicación Node.js en puerto 3000
@@ -27,7 +26,7 @@ Esta configuración permite ejecutar la API de EmergenciasChile con diferentes o
 
 ## Uso
 
-### API conectada a MongoDB independiente
+### Caso de uso: API conectada a MongoDB independiente
 
 #### Prerrequisitos
 
