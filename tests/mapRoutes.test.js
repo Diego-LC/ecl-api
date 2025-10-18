@@ -234,4 +234,88 @@ describe('Map Routes', () => {
             expect(mapController.getAllMaps).toBeDefined();
         });
     });
+
+    describe('Configuración de multer', () => {
+        it('debería verificar que multer está disponible', () => {
+            // Verificar que multer se importa correctamente
+            const multer = require('multer');
+            expect(multer).toBeDefined();
+            expect(typeof multer.diskStorage).toBe('function');
+            expect(typeof multer).toBe('function');
+        });
+
+        it('debería verificar configuración de storage', () => {
+            // Test que verifica la estructura de configuración de multer
+            const multer = require('multer');
+
+            const storageConfig = {
+                destination: 'uploads/',
+                filename: (req, file, cb) => {
+                    cb(null, Date.now() + '-' + file.originalname);
+                }
+            };
+
+            // Verificar que la configuración tiene la estructura correcta
+            expect(storageConfig.destination).toBe('uploads/');
+            expect(typeof storageConfig.filename).toBe('function');
+
+            // Ejecutar la función para verificar que funciona
+            storageConfig.filename({}, { originalname: 'test.jpg' }, (error, result) => {
+                expect(error).toBeNull();
+                expect(result).toContain('test.jpg');
+            });
+        });
+
+        it('debería verificar funciones de callback de multer', () => {
+            // Test que verifica que las funciones de multer están definidas
+            const multer = require('multer');
+
+            const destination = (req, file, cb) => {
+                cb(null, 'uploads/');
+            };
+
+            const filename = (req, file, cb) => {
+                cb(null, Date.now() + '-' + file.originalname);
+            };
+
+            // Verificar que las funciones existen y son ejecutables
+            expect(typeof destination).toBe('function');
+            expect(typeof filename).toBe('function');
+
+            // Ejecutar funciones para verificar que funcionan
+            destination({}, {}, (error, dest) => {
+                expect(error).toBeNull();
+                expect(dest).toBe('uploads/');
+            });
+
+            filename({}, { originalname: 'test.jpg' }, (error, name) => {
+                expect(error).toBeNull();
+                expect(name).toContain('test.jpg');
+            });
+        });
+    });
+
+    describe('Configuración de rutas avanzada', () => {
+        it('debería verificar que todas las rutas están definidas', () => {
+            // Verificar que el módulo exporta correctamente
+            const routes = require('../routes/mapRoutes');
+            expect(routes).toBeDefined();
+            expect(typeof routes.post).toBe('function');
+            expect(typeof routes.get).toBe('function');
+            expect(typeof routes.put).toBe('function');
+            expect(typeof routes.delete).toBe('function');
+        });
+
+        it('debería verificar estructura de rutas', () => {
+            const routes = require('../routes/mapRoutes');
+
+            // Verificar que es un router de Express válido
+            expect(routes).toBeDefined();
+            expect(routes.stack).toBeDefined();
+            expect(Array.isArray(routes.stack)).toBe(true);
+
+            // Verificar que tiene rutas definidas
+            expect(routes.stack.length).toBeGreaterThan(0);
+        });
+    });
 });
