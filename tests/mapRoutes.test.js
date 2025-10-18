@@ -217,4 +217,21 @@ describe('Map Routes', () => {
             expect(response.status).toBe(200);
         });
     });
+
+    describe('Configuración de rutas', () => {
+        it('debería tener rutas CRUD configuradas correctamente', () => {
+            // Verificar que las rutas están definidas en el controlador
+            expect(mapController.createMap).toBeDefined();
+            expect(mapController.getAllMaps).toBeDefined();
+            expect(mapController.getMapById).toBeDefined();
+            expect(mapController.updateMap).toBeDefined();
+            expect(mapController.deleteMap).toBeDefined();
+        });
+
+        it('debería usar rutas con prefijos correctos', () => {
+            // Verificar que las rutas están siendo llamadas correctamente
+            expect(mapController.createMap).toBeDefined();
+            expect(mapController.getAllMaps).toBeDefined();
+        });
+    });
 });

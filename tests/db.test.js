@@ -111,4 +111,29 @@ describe('Database Configuration (simplified)', () => {
     expect(spyExit).not.toHaveBeenCalled();
     spyExit.mockRestore();
   });
+
+  it('should call process.exit(1) in production when connection fails', async () => {
+    // Cambiar entorno a producción para forzar process.exit
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+
+    const spyExit = jest.spyOn(process, 'exit').mockImplementation(() => {});
+
+    mongoose.connect.mockRejectedValueOnce(new Error('Connection failed'));
+
+    // No usar await porque process.exit termina el proceso
+    connectDB().catch(() => {
+      // El catch no se ejecutará porque process.exit termina antes
+    });
+
+    // Pequeña espera para que se ejecute el código
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(spyExit).toHaveBeenCalledWith(1);
+    expect(console.error).toHaveBeenCalledWith('Connection failed');
+
+    // Restaurar entorno original
+    process.env.NODE_ENV = originalEnv;
+    spyExit.mockRestore();
+  });
 });
