@@ -3,26 +3,19 @@ const app = express();
 const connectDB = require('./config/db');
 const dotenv = require('dotenv');
 const cors = require('cors');
+const { createCorsOptions } = require('./config/cors');
+
 dotenv.config();
 
-// Connect to MongoDB
 connectDB();
 
 // Middleware
 app.use('/uploads', express.static('uploads'));
 app.use(express.json());
-const allowedOrigins = [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:5175',
-    'http://200.13.4.195:4200',
-    'http://200.13.4.195:4201',
-    'http://200.13.4.195:4202'
-];
 
-app.use(cors({
-    origin: allowedOrigins
-}));
+// Configuración CORS reutilizable y configurable
+app.use(cors(createCorsOptions()));
+
 // Routes
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
