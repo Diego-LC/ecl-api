@@ -1,0 +1,123 @@
+const Map = require('../models/Map');
+const { ERROR_MESSAGES, HTTP_STATUS } = require('../config/maps');
+
+/**
+ * Servicio para operaciones de mapas
+ */
+class MapService {
+    /**
+     * Crea un nuevo mapa
+     * @param {Object} mapData - Datos del mapa
+     * @param {string} mapData.name - Nombre del mapa
+     * @param {string} mapData.description - Descripción del mapa
+     * @param {string} mapData.coordinates - Coordenadas en formato JSON string
+     * @param {Array} mapData.resources - Recursos del mapa
+     * @param {Object} file - Archivo de imagen (opcional)
+     * @returns {Promise<Object>} Mapa creado
+     */
+    static async createMap(mapData, file = null) {
+        try {
+            const coordinates = this.parseCoordinates(mapData.coordinates);
+
+            const map = new Map({
+                name: mapData.name,
+                description: mapData.description,
+                coordinates,
+                resources: mapData.resources,
+                image: file ? file.filename : null
+            });
+
+            return await map.save();
+        } catch (error) {
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
+
+    /**
+     * Obtiene todos los mapas
+     * @returns {Promise<Array>} Lista de mapas
+     */
+    static async getAllMaps() {
+        try {
+            return await Map.find();
+        } catch (error) {
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
+
+    /**
+     * Obtiene un mapa por ID
+     * @param {string} id - ID del mapa
+     * @returns {Promise<Object>} Mapa encontrado
+     */
+    static async getMapById(id) {
+        try {
+            const map = await Map.findById(id);
+            if (!map) {
+                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+            }
+            return map;
+        } catch (error) {
+            if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                throw error;
+            }
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
+
+    /**
+     * Actualiza un mapa
+     * @param {string} id - ID del mapa
+     * @param {Object} updateData - Datos a actualizar
+     * @returns {Promise<Object>} Mapa actualizado
+     */
+    static async updateMap(id, updateData) {
+        try {
+            const map = await Map.findByIdAndUpdate(id, updateData, { new: true });
+            if (!map) {
+                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+            }
+            return map;
+        } catch (error) {
+            if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                throw error;
+            }
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
+
+    /**
+     * Elimina un mapa
+     * @param {string} id - ID del mapa
+     * @returns {Promise<Object>} Mapa eliminado
+     */
+    static async deleteMap(id) {
+        try {
+            const map = await Map.findByIdAndDelete(id);
+            if (!map) {
+                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+            }
+            return map;
+        } catch (error) {
+            if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                throw error;
+            }
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
+
+    /**
+     * Parsea coordenadas desde string JSON
+     * @param {string} coordinatesString - Coordenadas en formato JSON string
+     * @returns {Object} Coordenadas parseadas
+     */
+    static parseCoordinates(coordinatesString) {
+        try {
+            return JSON.parse(coordinatesString);
+        } catch (error) {
+            throw new Error(ERROR_MESSAGES.INVALID_COORDINATES);
+        }
+    }
+}
+
+module.exports = MapService;
