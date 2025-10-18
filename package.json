@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:coverage:threshold": "jest --coverage --coverageReporters=text --coverageReporters=html --watchAll=false"
   },
   "keywords": [],
   "author": "",
@@ -23,11 +25,28 @@
   "devDependencies": {
     "jest": "^30.2.0",
     "mongodb-memory-server": "^10.2.3",
-    "nyc": "^17.1.0",
     "sinon": "^21.0.0",
     "supertest": "^7.1.4"
   },
   "jest": {
-    "setupFilesAfterEnv": ["<rootDir>/tests/setupTests.js"]
+    "setupFilesAfterEnv": ["<rootDir>/tests/setupTests.js"],
+    "collectCoverage": false,
+    "coverageDirectory": "coverage",
+    "coverageReporters": ["text", "html", "lcov"],
+    "collectCoverageFrom": [
+      "**/*.js",
+      "!tests/**",
+      "!node_modules/**",
+      "!coverage/**",
+      "!jest.config.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 60,
+        "branches": 50,
+        "functions": 60,
+        "lines": 60
+      }
+    }
   }
 }
