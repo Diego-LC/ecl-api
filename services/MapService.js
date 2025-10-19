@@ -54,14 +54,19 @@ class MapService {
         try {
             const map = await Map.findById(id);
             if (!map) {
-                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                error.statusCode = 404;
+                throw error;
             }
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                error.statusCode = 404;
                 throw error;
             }
-            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            const internalError = new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            internalError.statusCode = 500;
+            throw internalError;
         }
     }
 
@@ -75,14 +80,19 @@ class MapService {
         try {
             const map = await Map.findByIdAndUpdate(id, updateData, { new: true });
             if (!map) {
-                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                error.statusCode = 404;
+                throw error;
             }
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                error.statusCode = 404;
                 throw error;
             }
-            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            const internalError = new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            internalError.statusCode = 500;
+            throw internalError;
         }
     }
 
@@ -95,14 +105,19 @@ class MapService {
         try {
             const map = await Map.findByIdAndDelete(id);
             if (!map) {
-                throw new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
+                error.statusCode = 404;
+                throw error;
             }
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
+                error.statusCode = 404;
                 throw error;
             }
-            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            const internalError = new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+            internalError.statusCode = 500;
+            throw internalError;
         }
     }
 
