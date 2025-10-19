@@ -4,6 +4,7 @@
  */
 
 const request = require('supertest');
+const createTestApp = require('./utils/createTestApp');
 const express = require('express');
 const cors = require('cors');
 
@@ -29,9 +30,9 @@ describe('App Configuration', () => {
     let app;
 
     beforeEach(() => {
-        app = express();
-        app.use(express.json());
-        app.use(cors(createCorsOptions()));
+        app = createTestApp((app) => {
+            app.use(cors(createCorsOptions()));
+        });
     });
 
     describe('Middleware básico', () => {

@@ -1,9 +1,6 @@
 const request = require('supertest');
-const express = require('express');
+const createTestApp = require('./utils/createTestApp');
 
-// Crear aplicación Express simple para testing
-const app = express();
-app.use(express.json());
 
 // Mock del controlador ANTES de requerir las rutas
 jest.doMock('../controllers/userController', () => ({
@@ -45,7 +42,11 @@ jest.doMock('../controllers/userController', () => ({
 }));
 
 const userRoutes = require('../routes/userRoutes');
-app.use('/users', userRoutes);
+
+// Crear aplicación Express simple para testing usando el helper
+const app = createTestApp((app) => {
+    app.use('/users', userRoutes);
+});
 
 const userController = require('../controllers/userController');
 

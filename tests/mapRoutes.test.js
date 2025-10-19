@@ -21,7 +21,6 @@ const createTestApp = require('./utils/createTestApp');
 // originales). Esto nos permite verificar además que el controlador
 // fue invocado cuando hacemos requests.
 
-
 describe('Map Routes', () => {
     let app;
     beforeEach(() => {
@@ -46,7 +45,7 @@ describe('Map Routes', () => {
                 name: 'Nuevo Mapa',
                 description: 'Descripción del mapa',
                 coordinates: '[-70.6483, -33.4569]',
-                resources: 'agua,comida'
+                resources: 'agua,comida',
             };
             // Mockear Map.prototype.save para simular guardado en DB
             jest.spyOn(Map.prototype, 'save').mockImplementation(async function () {
@@ -55,10 +54,7 @@ describe('Map Routes', () => {
                 return this;
             });
 
-            const response = await request(app)
-                .post('/maps')
-                .send(mapData)
-                .expect(201);
+            const response = await request(app).post('/maps').send(mapData).expect(201);
 
             expect(response.body).toHaveProperty('_id', '507f1f77bcf86cd799439011');
             expect(response.body).toHaveProperty('name', 'Nuevo Mapa');
@@ -75,12 +71,10 @@ describe('Map Routes', () => {
             // Mockear Map.find para devolver datos simulados
             jest.spyOn(Map, 'find').mockImplementation(async () => [
                 { _id: '1', name: 'Mapa 1', description: 'Descripción 1', coordinates: [-70, -33] },
-                { _id: '2', name: 'Mapa 2', description: 'Descripción 2', coordinates: [-71, -34] }
+                { _id: '2', name: 'Mapa 2', description: 'Descripción 2', coordinates: [-71, -34] },
             ]);
 
-            const response = await request(app)
-                .get('/maps')
-                .expect(200);
+            const response = await request(app).get('/maps').expect(200);
 
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body).toHaveLength(2);
@@ -97,13 +91,17 @@ describe('Map Routes', () => {
         it('debería obtener un mapa por ID correctamente', async () => {
             // Mockear Map.findById para devolver un mapa con id '1'
             jest.spyOn(Map, 'findById').mockImplementation(async (id) => {
-                if (id === '1') return { _id: '1', name: 'Mapa 1', description: 'Descripción 1', coordinates: [-70, -33] };
+                if (id === '1')
+                    return {
+                        _id: '1',
+                        name: 'Mapa 1',
+                        description: 'Descripción 1',
+                        coordinates: [-70, -33],
+                    };
                 return null;
             });
 
-            const response = await request(app)
-                .get('/maps/1')
-                .expect(200);
+            const response = await request(app).get('/maps/1').expect(200);
 
             expect(response.body).toHaveProperty('_id', '1');
             expect(response.body).toHaveProperty('name', 'Mapa 1');
@@ -115,9 +113,7 @@ describe('Map Routes', () => {
         it('debería retornar 404 cuando el mapa no existe', async () => {
             // Cuando findById devuelve null, el controlador debe retornar 404
             jest.spyOn(Map, 'findById').mockImplementation(async () => null);
-            const response = await request(app)
-                .get('/maps/999')
-                .expect(404);
+            const response = await request(app).get('/maps/999').expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -127,7 +123,7 @@ describe('Map Routes', () => {
         it('debería actualizar un mapa correctamente', async () => {
             const updateData = {
                 name: 'Mapa Actualizado',
-                description: 'Nueva descripción del mapa'
+                description: 'Nueva descripción del mapa',
             };
             // Mockear findByIdAndUpdate para devolver el documento actualizado
             jest.spyOn(Map, 'findByIdAndUpdate').mockImplementation(async (id, data) => {
@@ -135,27 +131,23 @@ describe('Map Routes', () => {
                 return null;
             });
 
-            const response = await request(app)
-                .put('/maps/1')
-                .send(updateData)
-                .expect(200);
+            const response = await request(app).put('/maps/1').send(updateData).expect(200);
 
             expect(response.body).toHaveProperty('_id', '1');
             expect(response.body).toHaveProperty('name', 'Mapa Actualizado');
-            expect(Map.findByIdAndUpdate).toHaveBeenCalledWith('1', expect.any(Object), { new: true });
+            expect(Map.findByIdAndUpdate).toHaveBeenCalledWith('1', expect.any(Object), {
+                new: true,
+            });
             // Verificar que el handler del controller fue invocado
             expect(mapController.updateMap).toHaveBeenCalled();
         });
 
         it('debería retornar 404 cuando el mapa a actualizar no existe', async () => {
             const updateData = {
-                name: 'Mapa Inexistente'
+                name: 'Mapa Inexistente',
             };
             jest.spyOn(Map, 'findByIdAndUpdate').mockImplementation(async () => null);
-            const response = await request(app)
-                .put('/maps/999')
-                .send(updateData)
-                .expect(404);
+            const response = await request(app).put('/maps/999').send(updateData).expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -168,9 +160,7 @@ describe('Map Routes', () => {
                 return null;
             });
 
-            const response = await request(app)
-                .delete('/maps/1')
-                .expect(200);
+            const response = await request(app).delete('/maps/1').expect(200);
 
             expect(response.body).toEqual({ message: 'Map deleted successfully' });
             expect(Map.findByIdAndDelete).toHaveBeenCalledWith('1');
@@ -179,9 +169,7 @@ describe('Map Routes', () => {
         });
 
         it('debería retornar 404 cuando el mapa a eliminar no existe', async () => {
-            const response = await request(app)
-                .delete('/maps/999')
-                .expect(404);
+            const response = await request(app).delete('/maps/999').expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -190,14 +178,26 @@ describe('Map Routes', () => {
     describe('Validación de rutas', () => {
         it('debería tener todas las rutas CRUD definidas correctamente', async () => {
             // Preparar mocks para que las rutas no fallen por acceso a DB
-            jest.spyOn(Map.prototype, 'save').mockImplementation(async function () { this._id = '507f1f77bcf86cd799439011'; return this; });
-            jest.spyOn(Map, 'find').mockImplementation(async () => [ { _id: '1', name: 'Mapa 1' } ]);
-            jest.spyOn(Map, 'findById').mockImplementation(async (id) => id === '1' ? { _id: '1', name: 'Mapa 1' } : null);
-            jest.spyOn(Map, 'findByIdAndUpdate').mockImplementation(async (id, data) => id === '1' ? { _id: '1', ...data } : null);
-            jest.spyOn(Map, 'findByIdAndDelete').mockImplementation(async (id) => id === '1' ? { _id: '1' } : null);
+            jest.spyOn(Map.prototype, 'save').mockImplementation(async function () {
+                this._id = '507f1f77bcf86cd799439011';
+                return this;
+            });
+            jest.spyOn(Map, 'find').mockImplementation(async () => [{ _id: '1', name: 'Mapa 1' }]);
+            jest.spyOn(Map, 'findById').mockImplementation(async (id) =>
+                id === '1' ? { _id: '1', name: 'Mapa 1' } : null
+            );
+            jest.spyOn(Map, 'findByIdAndUpdate').mockImplementation(async (id, data) =>
+                id === '1' ? { _id: '1', ...data } : null
+            );
+            jest.spyOn(Map, 'findByIdAndDelete').mockImplementation(async (id) =>
+                id === '1' ? { _id: '1' } : null
+            );
 
             // Verificar que las rutas existen haciendo requests
-            await request(app).post('/maps').send({ name: 'X', description: 'Y', coordinates: '[]' }).expect(201);
+            await request(app)
+                .post('/maps')
+                .send({ name: 'X', description: 'Y', coordinates: '[]' })
+                .expect(201);
             await request(app).get('/maps').expect(200);
             await request(app).get('/maps/1').expect(200);
             await request(app).put('/maps/1').send({ name: 'X2' }).expect(200);
@@ -205,8 +205,7 @@ describe('Map Routes', () => {
         });
 
         it('debería usar el prefijo /maps correctamente', async () => {
-            const response = await request(app)
-                .get('/maps/1');
+            const response = await request(app).get('/maps/1');
 
             expect(response.status).toBe(200);
         });
@@ -246,7 +245,7 @@ describe('Map Routes', () => {
                 destination: 'uploads/',
                 filename: (req, file, cb) => {
                     cb(null, Date.now() + '-' + file.originalname);
-                }
+                },
             };
 
             // Verificar que la configuración tiene la estructura correcta
