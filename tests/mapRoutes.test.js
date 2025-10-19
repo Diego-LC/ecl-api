@@ -125,7 +125,7 @@ describe('Map Routes', () => {
                 .get('/maps/999')
                 .expect(404);
 
-            expect(response.body).toEqual({ message: 'Map not found' });
+            expect(response.body).toEqual({ error: 'Map not found' });
         });
     });
 
@@ -163,7 +163,7 @@ describe('Map Routes', () => {
                 .send(updateData)
                 .expect(404);
 
-            expect(response.body).toEqual({ message: 'Map not found' });
+            expect(response.body).toEqual({ error: 'Map not found' });
         });
     });
 
@@ -189,7 +189,7 @@ describe('Map Routes', () => {
                 .delete('/maps/999')
                 .expect(404);
 
-            expect(response.body).toEqual({ message: 'Map not found' });
+            expect(response.body).toEqual({ error: 'Map not found' });
         });
     });
 

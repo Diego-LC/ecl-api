@@ -230,7 +230,7 @@ describe('Map Controller', () => {
             // Assert
             expect(Map.findById).toHaveBeenCalledWith(mapId);
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
         });
 
         it('debería manejar errores al obtener mapa por ID', async () => {
@@ -289,7 +289,7 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
         });
 
         it('debería manejar errores al actualizar mapa', async () => {
@@ -343,7 +343,7 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
         });
 
         it('debería manejar errores al eliminar mapa', async () => {
