@@ -15,12 +15,16 @@ jest.mock('nodemailer', () => ({
 jest.mock('crypto', () => ({
     randomBytes: jest.fn(() => Buffer.from('mock-token'))
 }));
+jest.mock('../services/AuthService');
+jest.mock('../utils/ResponseBuilder');
 
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
+const AuthService = require('../services/AuthService');
+const ResponseBuilder = require('../utils/ResponseBuilder');
 
 // Requerir el controlador después de haber seteado los mocks
 const authController = require('../controllers/authController');
@@ -48,6 +52,72 @@ describe('Auth Controller', () => {
 
         // Limpiar todos los mocks antes de cada test
         jest.clearAllMocks();
+
+        // Configurar mocks de ResponseBuilder
+        ResponseBuilder.registerSuccess = jest.fn().mockReturnValue({
+            success: true,
+            message: 'User registered successfully',
+            data: null,
+            timestamp: '2025-10-19T22:17:57.072Z',
+            statusCode: 201
+        });
+        ResponseBuilder.authSuccess = jest.fn().mockReturnValue({
+            success: true,
+            message: 'Login successful',
+            data: { token: 'jwt-token', role: 'voluntario', name: 'Juan Pérez' },
+            timestamp: '2025-10-19T22:17:57.127Z',
+            statusCode: 200
+        });
+        ResponseBuilder.invalidCredentials = jest.fn().mockReturnValue({
+            success: false,
+            message: 'Invalid credentials',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.132Z',
+            statusCode: 400
+        });
+        ResponseBuilder.userNotFound = jest.fn().mockReturnValue({
+            success: false,
+            message: 'User not found',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.145Z',
+            statusCode: 404
+        });
+        ResponseBuilder.invalidFrontendPort = jest.fn().mockReturnValue({
+            success: false,
+            message: 'Invalid frontend port',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.148Z',
+            statusCode: 400
+        });
+        ResponseBuilder.passwordResetEmailSent = jest.fn().mockReturnValue({
+            success: true,
+            message: 'Correo de recuperacion enviado',
+            data: null,
+            timestamp: '2025-10-19T22:17:57.141Z',
+            statusCode: 200
+        });
+        ResponseBuilder.passwordResetSuccess = jest.fn().mockReturnValue({
+            success: true,
+            message: 'Se ha cambiado la contraseña',
+            data: null,
+            timestamp: '2025-10-19T22:17:57.153Z',
+            statusCode: 200
+        });
+        ResponseBuilder.invalidToken = jest.fn().mockReturnValue({
+            success: false,
+            message: 'Token is invalid or has expired',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.158Z',
+            statusCode: 400
+        });
+
+        // Configurar mocks de AuthService
+        AuthService.validateCredentials = jest.fn();
+        AuthService.generateToken = jest.fn();
+        AuthService.generateResetToken = jest.fn().mockReturnValue('mock-reset-token');
+        AuthService.updateResetToken = jest.fn();
+        AuthService.verifyResetToken = jest.fn();
+        AuthService.updatePassword = jest.fn();
     });
 
     afterEach(() => {
@@ -94,9 +164,8 @@ describe('Auth Controller', () => {
             expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10);
             expect(mockSave).toHaveBeenCalled();
             expect(mockRes.status).toHaveBeenCalledWith(201);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'User registered successfully'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.registerSuccess());
+            expect(ResponseBuilder.registerSuccess).toHaveBeenCalled();
         });
 
         it('debería manejar errores al registrar usuario', async () => {
@@ -153,28 +222,19 @@ describe('Auth Controller', () => {
 
             mockReq.body = loginData;
 
-            // Mock del modelo User
-            User.findOne = jest.fn().mockResolvedValue(user);
-
-            // Mock de bcrypt.compare
-            bcrypt.compare = jest.fn().mockResolvedValue(true);
-
-            // Mock de jwt.sign
-            jwt.sign = jest.fn().mockReturnValue(expectedToken);
+            // Mock de AuthService
+            AuthService.validateCredentials.mockResolvedValue(user);
+            AuthService.generateToken.mockReturnValue(expectedToken);
 
             // Act
             await authController.login(mockReq, mockRes);
 
             // Assert
-            expect(User.findOne).toHaveBeenCalledWith({ email: 'juan@example.com' });
-            expect(bcrypt.compare).toHaveBeenCalledWith('password123', 'hashed-password');
-            expect(jwt.sign).toHaveBeenCalledWith(
-                { id: user._id, role: user.role },
-                'test-secret',
-                { expiresIn: '1h' }
-            );
+            expect(AuthService.validateCredentials).toHaveBeenCalledWith('juan@example.com', 'password123');
+            expect(AuthService.generateToken).toHaveBeenCalledWith(user);
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith(expectedResponse);
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.authSuccess(expectedToken, user));
+            expect(ResponseBuilder.authSuccess).toHaveBeenCalledWith(expectedToken, user);
         });
 
         it('debería retornar error cuando usuario no existe', async () => {
@@ -186,18 +246,17 @@ describe('Auth Controller', () => {
 
             mockReq.body = loginData;
 
-            // Mock del modelo User - usuario no encontrado
-            User.findOne = jest.fn().mockResolvedValue(null);
+            // Mock de AuthService - usuario no encontrado
+            AuthService.validateCredentials.mockRejectedValue(new Error('Invalid credentials'));
 
             // Act
             await authController.login(mockReq, mockRes);
 
             // Assert
-            expect(User.findOne).toHaveBeenCalledWith({ email: 'usuario@inexistente.com' });
+            expect(AuthService.validateCredentials).toHaveBeenCalledWith('usuario@inexistente.com', 'password123');
             expect(mockRes.status).toHaveBeenCalledWith(400);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Invalid credentials'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidCredentials());
+            expect(ResponseBuilder.invalidCredentials).toHaveBeenCalled();
         });
 
         it('debería retornar error cuando contraseña es incorrecta', async () => {
@@ -215,22 +274,17 @@ describe('Auth Controller', () => {
 
             mockReq.body = loginData;
 
-            // Mock del modelo User
-            User.findOne = jest.fn().mockResolvedValue(user);
-
-            // Mock de bcrypt.compare - contraseña incorrecta
-            bcrypt.compare = jest.fn().mockResolvedValue(false);
+            // Mock de AuthService - contraseña incorrecta
+            AuthService.validateCredentials.mockRejectedValue(new Error('Invalid credentials'));
 
             // Act
             await authController.login(mockReq, mockRes);
 
             // Assert
-            expect(User.findOne).toHaveBeenCalledWith({ email: 'juan@example.com' });
-            expect(bcrypt.compare).toHaveBeenCalledWith('wrong-password', 'hashed-password');
+            expect(AuthService.validateCredentials).toHaveBeenCalledWith('juan@example.com', 'wrong-password');
             expect(mockRes.status).toHaveBeenCalledWith(400);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Invalid credentials'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidCredentials());
+            expect(ResponseBuilder.invalidCredentials).toHaveBeenCalled();
         });
 
         it('debería manejar errores internos', async () => {
@@ -243,15 +297,15 @@ describe('Auth Controller', () => {
             const errorMessage = 'Error de base de datos';
             mockReq.body = loginData;
 
-            // Mock del modelo User con error
-            User.findOne = jest.fn().mockRejectedValue(new Error(errorMessage));
+            // Mock de AuthService con error no relacionado con credenciales
+            AuthService.validateCredentials.mockRejectedValue(new Error('Database connection error'));
 
             // Act
             await authController.login(mockReq, mockRes);
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Database connection error' });
         });
     });
 
@@ -290,16 +344,13 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(User.findOne).toHaveBeenCalledWith({ email: 'juan@example.com' });
-            expect(crypto.randomBytes).toHaveBeenCalledWith(20);
-            expect(user.resetPasswordToken).toBe('mock-reset-token');
-            expect(user.resetPasswordExpires).toBeDefined();
-            expect(user.save).toHaveBeenCalled();
+            expect(AuthService.generateResetToken).toHaveBeenCalled();
+            expect(AuthService.updateResetToken).toHaveBeenCalledWith(user, 'mock-reset-token');
             expect(nodemailer.createTransport).toHaveBeenCalled();
             expect(mockSendMail).toHaveBeenCalled();
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Correo de recuperacion enviado'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.passwordResetEmailSent());
+            expect(ResponseBuilder.passwordResetEmailSent).toHaveBeenCalled();
         });
 
         it('debería retornar error cuando usuario no existe', async () => {
@@ -320,9 +371,8 @@ describe('Auth Controller', () => {
             // Assert
             expect(User.findOne).toHaveBeenCalledWith({ email: 'usuario@inexistente.com' });
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'User not found'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.userNotFound());
+            expect(ResponseBuilder.userNotFound).toHaveBeenCalled();
         });
 
         it('debería retornar error cuando puerto frontend es inválido', async () => {
@@ -339,9 +389,8 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(400);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Invalid frontend port'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidFrontendPort());
+            expect(ResponseBuilder.invalidFrontendPort).toHaveBeenCalled();
         });
 
         it('debería manejar errores internos', async () => {
@@ -383,29 +432,19 @@ describe('Auth Controller', () => {
             mockReq.params = { token: 'valid-token' };
             mockReq.body = resetData;
 
-            // Mock del modelo User
-            User.findOne = jest.fn().mockResolvedValue(user);
-
-            // Mock de bcrypt.hash
-            bcrypt.hash = jest.fn().mockResolvedValue('new-hashed-password');
+            // Mock de AuthService
+            AuthService.verifyResetToken.mockResolvedValue(user);
+            AuthService.updatePassword.mockResolvedValue(user);
 
             // Act
             await authController.resetPassword(mockReq, mockRes);
 
             // Assert
-            expect(User.findOne).toHaveBeenCalledWith({
-                resetPasswordToken: 'valid-token',
-                resetPasswordExpires: { $gt: expect.any(Number) }
-            });
-            expect(bcrypt.hash).toHaveBeenCalledWith('newPassword123', 10);
-            expect(user.password).toBe('new-hashed-password');
-            expect(user.resetPasswordToken).toBeUndefined();
-            expect(user.resetPasswordExpires).toBeUndefined();
-            expect(user.save).toHaveBeenCalled();
+            expect(AuthService.verifyResetToken).toHaveBeenCalledWith('valid-token');
+            expect(AuthService.updatePassword).toHaveBeenCalledWith(user, 'newPassword123');
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Se ha cambiado la contraseña'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.passwordResetSuccess());
+            expect(ResponseBuilder.passwordResetSuccess).toHaveBeenCalled();
         });
 
         it('debería retornar error cuando token es inválido o expirado', async () => {
@@ -417,21 +456,17 @@ describe('Auth Controller', () => {
             mockReq.params = { token: 'invalid-token' };
             mockReq.body = resetData;
 
-            // Mock del modelo User - token inválido
-            User.findOne = jest.fn().mockResolvedValue(null);
+            // Mock de AuthService - token inválido
+            AuthService.verifyResetToken.mockRejectedValue(new Error('Token is invalid or has expired'));
 
             // Act
             await authController.resetPassword(mockReq, mockRes);
 
             // Assert
-            expect(User.findOne).toHaveBeenCalledWith({
-                resetPasswordToken: 'invalid-token',
-                resetPasswordExpires: { $gt: expect.any(Number) }
-            });
+            expect(AuthService.verifyResetToken).toHaveBeenCalledWith('invalid-token');
             expect(mockRes.status).toHaveBeenCalledWith(400);
-            expect(mockRes.json).toHaveBeenCalledWith({
-                message: 'Token is invalid or has expired'
-            });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidToken());
+            expect(ResponseBuilder.invalidToken).toHaveBeenCalled();
         });
 
         it('debería manejar errores internos', async () => {
@@ -444,15 +479,15 @@ describe('Auth Controller', () => {
             mockReq.params = { token: 'valid-token' };
             mockReq.body = resetData;
 
-            // Mock del modelo User con error
-            User.findOne = jest.fn().mockRejectedValue(new Error(errorMessage));
+            // Mock de AuthService con error no relacionado con token
+            AuthService.verifyResetToken.mockRejectedValue(new Error('Database connection error'));
 
             // Act
             await authController.resetPassword(mockReq, mockRes);
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Database connection error' });
         });
     });
 });
