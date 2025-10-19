@@ -1,20 +1,6 @@
-const multer = require('multer');
 const asyncHandler = require('../middleware/asyncHandler');
 const MapService = require('../services/MapService');
-const { UPLOADS_DIR, HTTP_STATUS, FILE_LIMITS, ALLOWED_FILE_TYPES } = require('../config/maps');
-
-// Configuración de multer con límites y filtros
-const upload = multer({
-    dest: UPLOADS_DIR,
-    limits: FILE_LIMITS,
-    fileFilter: (req, file, cb) => {
-        if (ALLOWED_FILE_TYPES.test(file.mimetype)) {
-            cb(null, true);
-        } else {
-            cb(new Error('Tipo de archivo no permitido. Solo se permiten imágenes (jpeg, jpg, png, gif)'), false);
-        }
-    }
-});
+const { HTTP_STATUS } = require('../config/maps');
 exports.createMap = asyncHandler(async (req, res) => {
     const map = await MapService.createMap(req.body, req.file);
     res.status(HTTP_STATUS.CREATED).json(map);
