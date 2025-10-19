@@ -1,5 +1,3 @@
-const authController = require('../controllers/authController');
-
 // Mocks de dependencias externas
 jest.mock('../models/User');
 jest.mock('bcryptjs');
@@ -23,6 +21,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
+
+// Requerir el controlador después de haber seteado los mocks
+const authController = require('../controllers/authController');
 
 describe('Auth Controller', () => {
     let mockReq;

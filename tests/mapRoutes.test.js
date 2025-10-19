@@ -12,38 +12,32 @@
 */
 
 const request = require('supertest');
-const express = require('express');
 const mapController = require('../controllers/mapController');
 const Map = require('../models/Map');
+const createTestApp = require('./utils/createTestApp');
 
 // La app se crea en beforeEach para que podamos instalar espías en
 // `mapController` y que las rutas reciban las referencias espía (no las
 // originales). Esto nos permite verificar además que el controlador
 // fue invocado cuando hacemos requests.
-let app;
+
 
 describe('Map Routes', () => {
+    let app;
     beforeEach(() => {
         jest.clearAllMocks();
-
-        // Crear la app y montar rutas usando las referencias actuales del
-        // controller (después de instalar espías). Primero instalamos los
-        // spies para que las funciones montadas por Express sean las spies.
         jest.spyOn(mapController, 'createMap');
         jest.spyOn(mapController, 'getAllMaps');
         jest.spyOn(mapController, 'getMapById');
         jest.spyOn(mapController, 'updateMap');
         jest.spyOn(mapController, 'deleteMap');
-
-        app = express();
-        app.use(express.json());
-
-        // Montar rutas exactamente como en production
-        app.post('/maps', mapController.createMap);
-        app.get('/maps', mapController.getAllMaps);
-        app.get('/maps/:id', mapController.getMapById);
-        app.put('/maps/:id', mapController.updateMap);
-        app.delete('/maps/:id', mapController.deleteMap);
+        app = createTestApp((app) => {
+            app.post('/maps', mapController.createMap);
+            app.get('/maps', mapController.getAllMaps);
+            app.get('/maps/:id', mapController.getMapById);
+            app.put('/maps/:id', mapController.updateMap);
+            app.delete('/maps/:id', mapController.deleteMap);
+        });
     });
 
     describe('POST /maps', () => {

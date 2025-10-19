@@ -26,7 +26,25 @@
  * });
  */
 const asyncHandler = (fn) => (req, res, next) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+    return Promise.resolve(fn(req, res, next)).catch((err) => {
+        // Si existe next (middleware Express), delegar el manejo al siguiente
+        if (typeof next === 'function') return next(err);
+
+        // Si no hay next (p. ej. tests que llaman directamente al handler),
+        // intentar devolver una respuesta con el mismo formato que el
+        // middleware de errores centralizado.
+        try {
+            const statusCode = err.statusCode || err.status || 500;
+            if (res && typeof res.status === 'function' && typeof res.json === 'function') {
+                return res.status(statusCode).json({ error: err.message });
+            }
+        } catch (e) {
+            // Si no se puede retornar una respuesta, relanzar el error
+        }
+
+        // Si todo falla, relanzar el error para que el proceso lo capture
+        throw err;
+    });
 };
 
 module.exports = asyncHandler;
