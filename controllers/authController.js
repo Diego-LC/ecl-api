@@ -17,14 +17,7 @@ const {
 exports.register = asyncHandler(async (req, res) => {
     const { name, email, password, role } = req.body;
 
-    const user = new User({
-        name,
-        email,
-        password: await bcrypt.hash(password, BCRYPT_SALT_ROUNDS),
-        role,
-    });
-
-    await user.save();
+    const user = await AuthService.registerUser({ name, email, password, role });
     res.status(201).json(ResponseBuilder.registerSuccess());
 });
 

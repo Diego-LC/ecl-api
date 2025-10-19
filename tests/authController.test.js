@@ -118,6 +118,7 @@ describe('Auth Controller', () => {
         AuthService.updateResetToken = jest.fn();
         AuthService.verifyResetToken = jest.fn();
         AuthService.updatePassword = jest.fn();
+        AuthService.registerUser = jest.fn();
     });
 
     afterEach(() => {
@@ -142,27 +143,14 @@ describe('Auth Controller', () => {
 
             mockReq.body = userData;
 
-            // Mock del modelo User
-            const mockSave = jest.fn().mockResolvedValue(savedUser);
-            User.mockImplementation(() => ({
-                save: mockSave
-            }));
-
-            // Mock de bcrypt.hash
-            bcrypt.hash = jest.fn().mockResolvedValue('hashed-password');
+            // Mock de AuthService
+            AuthService.registerUser.mockResolvedValue(savedUser);
 
             // Act
             await authController.register(mockReq, mockRes);
 
             // Assert
-            expect(User).toHaveBeenCalledWith({
-                name: 'Juan Pérez',
-                email: 'juan@example.com',
-                password: 'hashed-password',
-                role: 'voluntario'
-            });
-            expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10);
-            expect(mockSave).toHaveBeenCalled();
+            expect(AuthService.registerUser).toHaveBeenCalledWith(userData);
             expect(mockRes.status).toHaveBeenCalledWith(201);
             expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.registerSuccess());
             expect(ResponseBuilder.registerSuccess).toHaveBeenCalled();
@@ -180,13 +168,8 @@ describe('Auth Controller', () => {
             const errorMessage = 'Error de base de datos';
             mockReq.body = userData;
 
-            // Mock del modelo User con error
-            const mockSave = jest.fn().mockRejectedValue(new Error(errorMessage));
-            User.mockImplementation(() => ({
-                save: mockSave
-            }));
-
-            bcrypt.hash = jest.fn().mockResolvedValue('hashed-password');
+            // Mock de AuthService con error
+            AuthService.registerUser.mockRejectedValue(new Error(errorMessage));
 
             // Act
             await authController.register(mockReq, mockRes);
