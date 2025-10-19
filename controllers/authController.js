@@ -4,6 +4,8 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const asyncHandler = require('../middleware/asyncHandler');
 const EmailService = require('../services/EmailService');
+const AuthService = require('../services/AuthService');
+const ResponseBuilder = require('../utils/ResponseBuilder');
 const {
     VALID_FRONTEND_PORTS,
     JWT_EXPIRATION,
@@ -23,24 +25,24 @@ exports.register = asyncHandler(async (req, res) => {
     });
 
     await user.save();
-    res.status(201).json({ message: 'User registered successfully' });
+    res.status(201).json(ResponseBuilder.registerSuccess());
 });
 
 exports.login = asyncHandler(async (req, res) => {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email });
-    if (!user) {
-        return res.status(400).json({ message: 'Invalid credentials' });
-    }
+    try {
+        const user = await AuthService.validateCredentials(email, password);
+        const token = AuthService.generateToken(user);
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-        return res.status(400).json({ message: 'Invalid credentials' });
+        res.status(200).json(ResponseBuilder.authSuccess(token, user));
+    } catch (error) {
+        if (error.message === 'Invalid credentials') {
+            res.status(400).json(ResponseBuilder.invalidCredentials());
+        } else {
+            res.status(500).json({ error: error.message });
+        }
     }
-
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: JWT_EXPIRATION });
-    res.status(200).json({ token , role: user.role, name: user.name});
 });
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
@@ -49,22 +51,19 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
 
     // Validar el puerto recibido
     if (!VALID_FRONTEND_PORTS.includes(frontendPort)) {
-        return res.status(400).json({ message: 'Invalid frontend port' });
+        return res.status(400).json(ResponseBuilder.invalidFrontendPort());
     }
 
     const user = await User.findOne({ email });
     if (!user) {
-        return res.status(404).json({ message: 'User not found' });
+        return res.status(404).json(ResponseBuilder.userNotFound());
     }
 
-    const token = crypto.randomBytes(RESET_TOKEN_BYTES).toString('hex');
-    user.resetPasswordToken = token;
-    user.resetPasswordExpires = Date.now() + PASSWORD_RESET_EXPIRATION;
-
-    await user.save();
+    const token = AuthService.generateResetToken();
+    await AuthService.updateResetToken(user, token);
 
     await EmailService.sendPasswordResetEmail(user.email, token, frontendPort);
-    res.status(200).json({ message: 'Correo de recuperacion enviado' });
+    res.status(200).json(ResponseBuilder.passwordResetEmailSent());
 });
 
 
@@ -72,19 +71,16 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     const { token } = req.params;
     const { password } = req.body;
 
-    const user = await User.findOne({
-        resetPasswordToken: token,
-        resetPasswordExpires: { $gt: Date.now() }
-    });
+    try {
+        const user = await AuthService.verifyResetToken(token);
+        await AuthService.updatePassword(user, password);
 
-    if (!user) {
-        return res.status(400).json({ message: 'Token is invalid or has expired' });
+        res.status(200).json(ResponseBuilder.passwordResetSuccess());
+    } catch (error) {
+        if (error.message === 'Token is invalid or has expired') {
+            res.status(400).json(ResponseBuilder.invalidToken());
+        } else {
+            res.status(500).json({ error: error.message });
+        }
     }
-
-    user.password = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-
-    await user.save();
-    res.status(200).json({ message: 'Se ha cambiado la contraseña' });
 });
