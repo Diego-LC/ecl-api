@@ -27,9 +27,9 @@ describe('Auth Routes', () => {
     describe('POST /auth/register', () => {
         it('debería registrar un usuario correctamente', async () => {
             const userData = {
-                name: 'Juan Pérez',
+                name: 'JuanPerez',
                 email: 'juan@example.com',
-                password: 'password123',
+                password: 'Password123',
                 role: 'voluntario'
             };
 
@@ -47,7 +47,7 @@ describe('Auth Routes', () => {
         it('debería hacer login correctamente', async () => {
             const loginData = {
                 email: 'juan@example.com',
-                password: 'password123'
+                password: 'Password123'
             };
 
             const response = await request(app)
@@ -82,7 +82,7 @@ describe('Auth Routes', () => {
     describe('POST /auth/reset/:token', () => {
         it('debería resetear contraseña correctamente', async () => {
             const resetData = {
-                password: 'newPassword123'
+                password: 'NewPassword123'
             };
 
             const response = await request(app)
@@ -97,20 +97,29 @@ describe('Auth Routes', () => {
 
     describe('Validación de rutas', () => {
         it('debería tener todas las rutas definidas correctamente', async () => {
-            // Verificar que las rutas existen haciendo requests
-            await request(app).post('/auth/register').expect(201);
-            await request(app).post('/auth/login').expect(200);
-            await request(app).post('/auth/forgot-password').expect(200);
-            await request(app).post('/auth/reset/token').expect(200);
+            // Verificar que las rutas existen haciendo requests con datos válidos
+            await request(app).post('/auth/register')
+                .send({ name: 'TestUser', email: 'test@example.com', password: 'TestPassword123', role: 'voluntario' })
+                .expect(201);
+            await request(app).post('/auth/login')
+                .send({ email: 'test@example.com', password: 'TestPassword123' })
+                .expect(200);
+            await request(app).post('/auth/forgot-password')
+                .set('x-frontend-port', '4200')
+                .send({ email: 'test@example.com' })
+                .expect(200);
+            await request(app).post('/auth/reset/token')
+                .send({ password: 'NewPassword123' })
+                .expect(200);
         });
 
         it('debería usar el prefijo /auth correctamente', async () => {
             const response = await request(app)
                 .post('/auth/register')
                 .send({
-                    name: 'Test User',
+                    name: 'TestUser',
                     email: 'test@example.com',
-                    password: 'password123',
+                    password: 'TestPassword123',
                     role: 'voluntario'
                 });
 
