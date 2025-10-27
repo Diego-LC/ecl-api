@@ -84,6 +84,35 @@ class AuthService {
     }
 
     /**
+     * Registra un nuevo usuario
+     * @param {Object} userData - Datos del usuario { name, email, password, role }
+     * @returns {Object} Usuario creado
+     */
+    static async registerUser(userData) {
+        const { name, email, password, role } = userData;
+
+        // Verificar si el usuario ya existe
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            throw new Error('User already exists');
+        }
+
+        // Hashear la contraseña
+        const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+
+        // Crear nuevo usuario
+        const user = new User({
+            name,
+            email,
+            password: hashedPassword,
+            role
+        });
+
+        // Guardar usuario
+        return await user.save();
+    }
+
+    /**
      * Actualiza la contraseña de un usuario
      * @param {Object} user - Usuario a actualizar
      * @param {string} newPassword - Nueva contraseña

@@ -1,8 +1,32 @@
 services:
+  # Base de datos MongoDB
+  mongodb:
+    build:
+      context: ./ecl-database
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-mongodb
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+    volumes:
+      - mongodb_data:/data/db
+      - ./ecl-database/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - emergenciaschile-network
+    restart: always
+
+  # API Backend
   api:
     #image: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/emergenciaschile/ecl-api:latest
     build:
       context: .
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-api
     ports:
       - "${PORT}:3000"
     environment:
@@ -11,10 +35,20 @@ services:
       - MONGO_URI=${MONGO_URI}
       - JWT_SECRET=${JWT_SECRET}
       - CLAVE_CORREO=${CLAVE_CORREO}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - EMAIL_SERVICE=${EMAIL_SERVICE}
+      - BASE_URL=${BASE_URL}
+      - UPLOADS_DIR=${UPLOADS_DIR}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
     networks:
       - emergenciaschile-network
+    depends_on:
+      - mongodb
     restart: always
 
 networks:
   emergenciaschile-network:
-    external: true
+    driver: bridge
+
+volumes:
+  mongodb_data:

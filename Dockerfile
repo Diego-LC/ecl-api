@@ -1,5 +1,5 @@
 # Etapa de construcción
-FROM node:18-alpine as build-stage
+FROM node:18-alpine AS build-stage
 
 # Establece el directorio de trabajo en /app
 WORKDIR /app
