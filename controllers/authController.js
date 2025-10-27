@@ -1,17 +1,9 @@
-const User = require('../models/User');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const asyncHandler = require('../middleware/asyncHandler');
 const EmailService = require('../services/EmailService');
 const AuthService = require('../services/AuthService');
 const ResponseBuilder = require('../utils/ResponseBuilder');
 const {
-    VALID_FRONTEND_PORTS,
-    JWT_EXPIRATION,
-    PASSWORD_RESET_EXPIRATION,
-    BCRYPT_SALT_ROUNDS,
-    RESET_TOKEN_BYTES
+    VALID_FRONTEND_PORTS
 } = require('../config/auth');
 
 exports.register = asyncHandler(async (req, res) => {
