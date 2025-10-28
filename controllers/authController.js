@@ -1,6 +1,7 @@
 const asyncHandler = require('../middleware/asyncHandler');
 const EmailService = require('../services/EmailService');
 const AuthService = require('../services/AuthService');
+const User = require('../models/User');
 const ResponseBuilder = require('../utils/ResponseBuilder');
 const {
     VALID_FRONTEND_PORTS
