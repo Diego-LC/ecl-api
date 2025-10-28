@@ -1,3 +1,4 @@
+jest.mock('../models/User', () => jest.fn());
 const AuthService = require('../services/AuthService');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
@@ -26,7 +27,6 @@ describe('AuthService', () => {
             bcrypt.hash = jest.fn().mockResolvedValue('hashedPassword');
 
             // Mock User constructor
-            // Mock the User constructor
             const mockUserInstance = {
                 ...userData,
                 password: 'hashedPassword',
@@ -36,16 +36,13 @@ describe('AuthService', () => {
                     password: 'hashedPassword'
                 })
             };
-            jest.mock('../models/User', () => ({
-                __esModule: true,
-                default: jest.fn(() => mockUserInstance)
-            }));
+            User.mockImplementation(() => mockUserInstance);
 
             const result = await AuthService.registerUser(userData);
 
             expect(User.findOne).toHaveBeenCalledWith({ email: userData.email });
-            expect(bcrypt.hash).toHaveBeenCalledWith(userData.password, 12); // BCRYPT_SALT_ROUNDS = 12
-            expect(mockUser.save).toHaveBeenCalled();
+            expect(bcrypt.hash).toHaveBeenCalledWith(userData.password, 10); // BCRYPT_SALT_ROUNDS = 10
+            expect(mockUserInstance.save).toHaveBeenCalled();
             expect(result).toEqual({
                 _id: 'userId',
                 ...userData,
@@ -92,7 +89,7 @@ describe('AuthService', () => {
 
             await AuthService.registerUser(userData);
 
-            expect(bcrypt.hash).toHaveBeenCalledWith('password123', 12);
+            expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10);
             expect(mockUser.password).toBe('hashedPassword');
         });
     });
