@@ -58,14 +58,26 @@ deploy:
       # Load SSH key from one of: base64 var, file var, or inline text
       if [ -n "$SSH_PRIVATE_KEY_B64" ]; then
         echo "$SSH_PRIVATE_KEY_B64" | base64 -d | tr -d '\r' > id_ci
-        chmod 600 id_ci && ssh-add id_ci
       elif [ -f "$SSH_PRIVATE_KEY" ]; then
         tr -d '\r' < "$SSH_PRIVATE_KEY" > id_ci
-        chmod 600 id_ci && ssh-add id_ci
       else
         echo "$SSH_PRIVATE_KEY" | tr -d '\r' > id_ci
-        chmod 600 id_ci && ssh-add id_ci
       fi
+      chmod 600 id_ci
+      # Debug: validate key format before adding to agent
+      ssh-keygen -lf id_ci || {
+        echo "[DEBUG] ssh-keygen no pudo leer la clave. Primeras líneas:";
+        head -n 5 id_ci; exit 1; }
+      # Try add; if fails, emit extra debug and stop early
+      ssh-add id_ci || {
+        echo "[DEBUG] ssh-add falló; listando versión y contenido mínimo";
+        ssh -V || true;
+        head -n 5 id_ci || true;
+        exit 1; }
+      # List identities loaded (debug)
+      ssh-add -l || true
+      # Quick connectivity probe (debug; no-fail)
+      ssh -i id_ci -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -T "$DEPLOY_USER@$DEPLOY_SERVER" 'echo ok' || true
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts
