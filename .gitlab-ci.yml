@@ -102,11 +102,7 @@ deploy:
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     - scp -r -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/ecl-database" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     - |
-      cat > "$CI_PROJECT_DIR/docker-compose.override.ci.yml" <<EOF
-services:
-  api:
-    image: $API_IMAGE
-EOF
+      printf "%s\n%s\n%s\n" "services:" "  api:" "    image: $API_IMAGE" > "$CI_PROJECT_DIR/docker-compose.override.ci.yml"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.override.ci.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     # El archivo docker-compose.yml ya fue normalizado localmente para usar image: en api si faltaba.
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "echo \"$CI_REGISTRY_PASSWORD\" | docker login -u \"$CI_REGISTRY_USER\" --password-stdin \"$CI_REGISTRY\""
