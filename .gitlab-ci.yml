@@ -64,10 +64,16 @@ deploy:
         echo "$SSH_PRIVATE_KEY" | tr -d '\r' > id_ci
       fi
       chmod 600 id_ci
-      # Debug: validate key format before adding to agent
-      ssh-keygen -lf id_ci || {
-        echo "[DEBUG] ssh-keygen no pudo leer la clave. Primeras líneas:";
-        head -n 5 id_ci; exit 1; }
+      # Debug: try to fingerprint; tolerate private-key only formats
+      ssh-keygen -lf id_ci >/dev/null 2>&1 || {
+        # Attempt derive public key from private (OpenSSH/RSA) and fingerprint
+        if ssh-keygen -y -f id_ci > id_ci.pub 2>/dev/null; then
+          ssh-keygen -lf id_ci.pub || true
+        else
+          echo "[DEBUG] no se pudo obtener fingerprint; mostrando cabecera de id_ci:";
+          head -n 5 id_ci || true
+        fi
+      }
       # Try add; if fails, emit extra debug and stop early
       ssh-add id_ci || {
         echo "[DEBUG] ssh-add falló; listando versión y contenido mínimo";
