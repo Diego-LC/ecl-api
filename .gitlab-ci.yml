@@ -96,10 +96,10 @@ deploy:
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "mkdir -p ~/ecl-api"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" \"$CI_REGISTRY\""
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO; if docker compose version >/dev/null 2>&1; then docker compose -f ~/ecl-api/docker-compose.yml down -v; elif command -v docker-compose >/dev/null 2>&1; then docker-compose -f ~/ecl-api/docker-compose.yml down -v; else echo 'ERROR: ni \"docker compose\" ni \"docker-compose\" están instalados en el servidor'; exit 1; fi"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker system prune -f"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker pull \"$API_IMAGE\""
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO; if docker compose version >/dev/null 2>&1; then docker compose -f ~/ecl-api/docker-compose.yml up -d; elif command -v docker-compose >/dev/null 2>&1; then docker-compose -f ~/ecl-api/docker-compose.yml up -d; else echo 'ERROR: ni \"docker compose\" ni \"docker-compose\" están instalados en el servidor'; exit 1; fi"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "rm -rf ~/ecl-api/docker-compose.yml"
 
   after_script:
