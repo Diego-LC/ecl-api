@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { createMap, getAllMaps, getMapById, updateMap, deleteMap } = require('../controllers/mapController');
+const { createMap, getAllMaps, getMapsCount, getMapById, updateMap, deleteMap } = require('../controllers/mapController');
 const { validateMapData } = require('../middleware/validation');
 const { UPLOADS_DIR, FILE_LIMITS, ALLOWED_FILE_TYPES } = require('../config/maps');
 const multer = require('multer');
@@ -30,6 +30,7 @@ const upload = multer({
 // Rutas para gestionar los mapas con validación
 router.post('/', upload.single('image'), validateMapData, createMap);
 router.get('/', getAllMaps);
+router.get('/points/count', getMapsCount);
 router.get('/:id', getMapById);
 router.put('/:id', validateMapData, updateMap);
 router.delete('/:id', deleteMap);
