@@ -22,24 +22,25 @@ services:
 
   # API Backend
   api:
-    #image: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2024/emergenciaschile/ecl-api:latest
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        NODE_ENV: ${NODE_ENV:-production}
     container_name: emergenciaschile-api
     ports:
-      - "${PORT}:3000"
+      - "${PORT:-3000}:3000"
     environment:
-      - NODE_ENV=production
-      - PORT=${PORT}
-      - MONGO_URI=${MONGO_URI}
-      - JWT_SECRET=${JWT_SECRET}
-      - CLAVE_CORREO=${CLAVE_CORREO}
-      - EMAIL_FROM=${EMAIL_FROM}
-      - EMAIL_SERVICE=${EMAIL_SERVICE}
-      - BASE_URL=${BASE_URL}
-      - UPLOADS_DIR=${UPLOADS_DIR}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3000}
+      MONGO_URI: ${MONGO_URI}
+      JWT_SECRET: ${JWT_SECRET}
+      CLAVE_CORREO: ${CLAVE_CORREO:-}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_SERVICE: ${EMAIL_SERVICE}
+      BASE_URL: ${BASE_URL}
+      UPLOADS_DIR: ${UPLOADS_DIR}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
     networks:
       - emergenciaschile-network
     depends_on:
