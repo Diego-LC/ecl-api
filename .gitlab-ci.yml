@@ -96,8 +96,14 @@ deploy:
       ssh -i id_ci -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -T "$DEPLOY_USER@$DEPLOY_SERVER" 'echo ok' || true
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts
-    - chmod 644 ~/.ssh/known_hosts
+    - |
+      if [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SERVER" ]; then
+        echo "[DEBUG] DEPLOY_USER o DEPLOY_SERVER no definidos";
+        echo "[DEBUG] DEPLOY_USER='${DEPLOY_USER:-}' DEPLOY_SERVER='${DEPLOY_SERVER:-}'";
+        exit 1;
+      fi
+    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts || { echo "[DEBUG] ssh-keyscan falló; continuando con StrictHostKeyChecking=no"; true; }
+    - chmod 644 ~/.ssh/known_hosts || true
 
   script:
     - |
