@@ -83,12 +83,13 @@ deploy:
           head -n 5 id_ci || true
         fi
       }
-      # Try add; if fails, emit extra debug and stop early
+      # Try add; if fails, emit extra debug and continue using -i id_ci
       ssh-add id_ci || {
         echo "[DEBUG] ssh-add falló; listando versión y contenido mínimo";
         ssh -V || true;
         head -n 5 id_ci || true;
-        exit 1; }
+        echo "[DEBUG] Continuando sin ssh-agent; usaremos -i id_ci en ssh/scp";
+      }
       # List identities loaded (debug)
       ssh-add -l || true
       # Quick connectivity probe (debug; no-fail)
@@ -112,13 +113,13 @@ deploy:
         ' "$CI_PROJECT_DIR/docker-compose.yml" > "$tmp"
         mv "$tmp" "$CI_PROJECT_DIR/docker-compose.yml"
       fi
-    - scp "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" \"$CI_REGISTRY\""
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "docker system prune -f"
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "docker pull \"$API_IMAGE\""
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
-    - ssh "$DEPLOY_USER@$DEPLOY_SERVER" "rm -rf ~/ecl-api/docker-compose.yml"
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" \"$CI_REGISTRY\""
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker system prune -f"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker pull \"$API_IMAGE\""
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml up -d"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "rm -rf ~/ecl-api/docker-compose.yml"
 
   after_script:
     - rm -f id_ci
