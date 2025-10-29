@@ -1,9 +1,17 @@
 const User = require('../models/User');
-
 exports.getAllUsers = async (req, res) => {
     try {
         const users = await User.find();
         res.status(200).json(users);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+exports.getUsersCount = async (req, res) => {
+    try {
+        const count = await User.countDocuments();
+        res.status(200).json({ count });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

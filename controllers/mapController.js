@@ -12,6 +12,13 @@ exports.getAllMaps = asyncHandler(async (req, res) => {
     res.status(HTTP_STATUS.OK).json(maps);
 });
 
+
+exports.getMapsCount = asyncHandler(async (req, res) => {
+    const count = await MapService.getMapsCount();
+    res.status(HTTP_STATUS.OK).json({ count });
+});
+
+
 exports.getMapById = asyncHandler(async (req, res) => {
     const map = await MapService.getMapById(req.params.id);
     res.status(HTTP_STATUS.OK).json(map);
