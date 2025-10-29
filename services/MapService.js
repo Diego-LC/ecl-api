@@ -44,6 +44,17 @@ class MapService {
             throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
         }
     }
+    /**
+     * Obtiene la cantidad total de mapas (puntos)
+     * @returns {Promise<number>} Cantidad de mapas
+     */
+    static async getMapsCount() {
+        try {
+            return await Map.countDocuments();
+        } catch (error) {
+            throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
+        }
+    }
 
     /**
      * Obtiene un mapa por ID
