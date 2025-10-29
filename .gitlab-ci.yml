@@ -57,52 +57,26 @@ deploy:
     - |
       # Load SSH key from one of: base64 var, file var, or inline text
       if [ -n "$SSH_PRIVATE_KEY_B64" ]; then
-        # Decode base64 robustly (strip spaces and newlines first)
-        printf "%s" "$SSH_PRIVATE_KEY_B64" | tr -d '\r\n ' | base64 -d > id_ci 2>/dev/null || {
-          echo "[DEBUG] fallo al decodificar SSH_PRIVATE_KEY_B64 (base64 inválido)";
-          exit 1;
-        }
-        # Ensure file is non-empty
-        if [ ! -s id_ci ]; then
-          echo "[DEBUG] la clave decodificada está vacía (len var: ${#SSH_PRIVATE_KEY_B64})";
-          exit 1;
-        fi
+        printf "%s" "$SSH_PRIVATE_KEY_B64" | tr -d '\r\n ' | base64 -d > id_ci
       elif [ -f "$SSH_PRIVATE_KEY" ]; then
         tr -d '\r' < "$SSH_PRIVATE_KEY" > id_ci
       else
         echo "$SSH_PRIVATE_KEY" | tr -d '\r' > id_ci
       fi
       chmod 600 id_ci
-      # Debug: try to fingerprint; tolerate private-key only formats
-      ssh-keygen -lf id_ci >/dev/null 2>&1 || {
-        # Attempt derive public key from private (OpenSSH/RSA) and fingerprint
-        if ssh-keygen -y -f id_ci > id_ci.pub 2>/dev/null; then
-          ssh-keygen -lf id_ci.pub || true
-        else
-          echo "[DEBUG] no se pudo obtener fingerprint; mostrando cabecera de id_ci:";
-          head -n 5 id_ci || true
-        fi
-      }
-      # Try add; if fails, emit extra debug and continue using -i id_ci
-      ssh-add id_ci || {
-        echo "[DEBUG] ssh-add falló; listando versión y contenido mínimo";
-        ssh -V || true;
-        head -n 5 id_ci || true;
-        echo "[DEBUG] Continuando sin ssh-agent; usaremos -i id_ci en ssh/scp";
-      }
-      # List identities loaded (debug)
-      ssh-add -l || true
-      # Quick connectivity probe (debug; no-fail)
-      ssh -i id_ci -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -T "$DEPLOY_USER@$DEPLOY_SERVER" 'echo ok' || true
+      # Add key to agent; if it fails, commands will use -i id_ci
+      ssh-add id_ci || true
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |
+      # Fallback to legacy variable names if new ones are unset
+      if [ -z "$DEPLOY_USER" ] && [ -n "$SERVER_USER_DEV" ]; then export DEPLOY_USER="$SERVER_USER_DEV"; fi
+      if [ -z "$DEPLOY_SERVER" ] && [ -n "$SERVER_IP_DEV" ]; then export DEPLOY_SERVER="$SERVER_IP_DEV"; fi
       if [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SERVER" ]; then
-        echo "[DEBUG] DEPLOY_USER o DEPLOY_SERVER no definidos";
-        echo "[DEBUG] DEPLOY_USER='${DEPLOY_USER:-}' DEPLOY_SERVER='${DEPLOY_SERVER:-}'";
+        echo "DEPLOY_USER o DEPLOY_SERVER no definidos";
         exit 1;
       fi
-    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts || { echo "[DEBUG] ssh-keyscan falló; continuando con StrictHostKeyChecking=no"; true; }
+    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts || true
     - chmod 644 ~/.ssh/known_hosts || true
 
   script:
@@ -119,6 +93,7 @@ deploy:
         ' "$CI_PROJECT_DIR/docker-compose.yml" > "$tmp"
         mv "$tmp" "$CI_PROJECT_DIR/docker-compose.yml"
       fi
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "mkdir -p ~/ecl-api"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker login -u \"$CI_REGISTRY_USER\" -p \"$CI_REGISTRY_PASSWORD\" \"$CI_REGISTRY\""
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export PORT=$PORT MONGO_URI=$MONGO_URI JWT_SECRET=$JWT_SECRET CLAVE_CORREO=$CLAVE_CORREO && docker-compose --file ~/ecl-api/docker-compose.yml down -v"
