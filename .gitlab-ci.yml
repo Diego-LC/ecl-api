@@ -57,7 +57,16 @@ deploy:
     - |
       # Load SSH key from one of: base64 var, file var, or inline text
       if [ -n "$SSH_PRIVATE_KEY_B64" ]; then
-        echo "$SSH_PRIVATE_KEY_B64" | base64 -d | tr -d '\r' > id_ci
+        # Decode base64 robustly (strip spaces and newlines first)
+        printf "%s" "$SSH_PRIVATE_KEY_B64" | tr -d '\r\n ' | base64 -d > id_ci 2>/dev/null || {
+          echo "[DEBUG] fallo al decodificar SSH_PRIVATE_KEY_B64 (base64 inválido)";
+          exit 1;
+        }
+        # Ensure file is non-empty
+        if [ ! -s id_ci ]; then
+          echo "[DEBUG] la clave decodificada está vacía (len var: ${#SSH_PRIVATE_KEY_B64})";
+          exit 1;
+        fi
       elif [ -f "$SSH_PRIVATE_KEY" ]; then
         tr -d '\r' < "$SSH_PRIVATE_KEY" > id_ci
       else
