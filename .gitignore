@@ -37,6 +37,10 @@ coverage/
 # Output of 'npm pack'
 *.tgz
 
+# sonarqube
+.sonar/
+sonar-project.properties
+
 # Yarn Integrity file
 .yarn-integrity
 
