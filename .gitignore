@@ -38,7 +38,7 @@ coverage/
 *.tgz
 
 # sonarqube
-.sonar/
+.scannerwork/
 sonar-project.properties
 
 # Yarn Integrity file
