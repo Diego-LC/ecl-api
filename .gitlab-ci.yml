@@ -23,7 +23,7 @@ test:
     - npm test -- --ci
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 build:
   stage: build
@@ -65,9 +65,9 @@ build:
     - docker push "$API_IMAGE"
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
-deploy:
+deploy_dev:
   stage: deploy
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
@@ -120,9 +120,34 @@ deploy:
     - rm -f id_ci
 
   environment:
-      name: production
+      name: development
       url: http://$DEPLOY_SERVER
 
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+
+trigger_orchestrator_prod:
+  stage: deploy
+  image: curlimages/curl:8.11.1
+  needs:
+    - build
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - |
+      if [ -z "$ECL_ARCH_PROJECT_ID" ] || [ -z "$ECL_ARCH_TRIGGER_TOKEN" ]; then
+        echo "ECL_ARCH_PROJECT_ID o ECL_ARCH_TRIGGER_TOKEN no definidos"
+        exit 1
+      fi
+    - >
+      curl --fail -X POST
+      -F token="$ECL_ARCH_TRIGGER_TOKEN"
+      -F ref="main"
+      -F variables[TARGET_ENV]=production
+      -F variables[TRIGGER_SOURCE]=ecl-api
+      -F variables[API_IMAGE]="$API_IMAGE"
+      "https://gitlab.com/api/v4/projects/$ECL_ARCH_PROJECT_ID/trigger/pipeline"
+  environment:
+      name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
