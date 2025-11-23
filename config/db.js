@@ -12,7 +12,13 @@ const connectDB = async () => {
         console.log('MongoDB Connected');
     } catch (err) {
         console.error(err.message);
-        process.exit(1);
+        // Solo salir en producción, no en testing
+        if (process.env.NODE_ENV !== 'test') {
+            process.exit(1);
+        } else {
+            // En testing, lanzar el error para que las pruebas puedan capturarlo
+            throw err;
+        }
     }
 };
 

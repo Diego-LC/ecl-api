@@ -1,0 +1,29 @@
+/**
+ * Middleware para manejo centralizado de errores
+ *
+ * Este middleware captura errores lanzados por asyncHandler
+ * y otros middlewares, formateándolos apropiadamente para
+ * la respuesta HTTP.
+ *
+ * @param {Error} err - Error capturado
+ * @param {Object} req - Objeto de solicitud Express
+ * @param {Object} res - Objeto de respuesta Express
+ * @param {Function} next - Función next de Express
+ */
+const errorHandler = (err, req, res, next) => {
+    // Log del error para debugging (en producción usar logger apropiado)
+    console.error('Error capturado por errorHandler:', err);
+
+    // Si el error tiene un código de estado específico, usarlo
+    const statusCode = err.statusCode || err.status || 500;
+
+    // Formatear respuesta de error
+    const errorResponse = {
+        error: err.message || 'Error interno del servidor',
+        ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+    };
+
+    res.status(statusCode).json(errorResponse);
+};
+
+module.exports = errorHandler;

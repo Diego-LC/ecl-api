@@ -1,73 +1,35 @@
-const Map = require('../models/Map');
-const multer = require('multer');
-
-const upload = multer({ dest: 'uploads/' }); // Directorio donde se guardarán temporalmente los archivos
-exports.createMap = async (req, res) => {
-    const { name, description, coordinates, resources } = req.body;
-
-    try {
-        // Crear un nuevo objeto Map con los datos recibidos
-        const map = new Map({
-            name,
-            description,
-            coordinates: JSON.parse(coordinates), // Parsear el JSON de las coordenadas
-            resources,
-            image: req.file ? req.file.filename : null // Guardar el nombre del archivo de la imagen en la base de datos
-        });
-
-        // Guardar el mapa en la base de datos
-        await map.save();
-
-        // Responder con el mapa creado y código de estado 201 (creado)
-        res.status(201).json(map);
-    } catch (error) {
-        // Manejar errores y enviar una respuesta de error con el código 500 (error interno del servidor)
-        res.status(500).json({ error: error.message });
-    }
-};
+const asyncHandler = require('../middleware/asyncHandler');
+const MapService = require('../services/MapService');
+const { HTTP_STATUS } = require('../config/maps');
+exports.createMap = asyncHandler(async (req, res) => {
+    const map = await MapService.createMap(req.body, req.file);
+    res.status(HTTP_STATUS.CREATED).json(map);
+});
 
 
-exports.getAllMaps = async (req, res) => {
-    try {
-        const maps = await Map.find();
-        res.status(200).json(maps);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
+exports.getAllMaps = asyncHandler(async (req, res) => {
+    const maps = await MapService.getAllMaps();
+    res.status(HTTP_STATUS.OK).json(maps);
+});
 
-exports.getMapById = async (req, res) => {
-    try {
-        const map = await Map.findById(req.params.id);
-        if (!map) {
-            return res.status(404).json({ message: 'Map not found' });
-        }
-        res.status(200).json(map);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
 
-exports.updateMap = async (req, res) => {
-    try {
-        const map = await Map.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        if (!map) {
-            return res.status(404).json({ message: 'Map not found' });
-        }
-        res.status(200).json(map);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
+exports.getMapsCount = asyncHandler(async (req, res) => {
+    const count = await MapService.getMapsCount();
+    res.status(HTTP_STATUS.OK).json({ count });
+});
 
-exports.deleteMap = async (req, res) => {
-    try {
-        const map = await Map.findByIdAndDelete(req.params.id);
-        if (!map) {
-            return res.status(404).json({ message: 'Map not found' });
-        }
-        res.status(200).json({ message: 'Map deleted successfully' });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-};
+
+exports.getMapById = asyncHandler(async (req, res) => {
+    const map = await MapService.getMapById(req.params.id);
+    res.status(HTTP_STATUS.OK).json(map);
+});
+
+exports.updateMap = asyncHandler(async (req, res) => {
+    const map = await MapService.updateMap(req.params.id, req.body);
+    res.status(HTTP_STATUS.OK).json(map);
+});
+
+exports.deleteMap = asyncHandler(async (req, res) => {
+    const map = await MapService.deleteMap(req.params.id);
+    res.status(HTTP_STATUS.OK).json({ message: 'Map deleted successfully' });
+});
