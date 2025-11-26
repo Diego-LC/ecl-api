@@ -17,13 +17,17 @@ test:
     MONGO_URI: "mongodb://localhost:27017/test-db"
     JWT_SECRET: "test-jwt-secret-1234567890"
     CLAVE_CORREO: "dummy"
+    LOG_LEVEL: "warn"
+    LOG_PRETTY: "false"
+    LOG_HTTP: "false"
+    LOG_DESTINATION: ""
   before_script:
     - npm ci
   script:
     - npm test -- --ci
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 build:
   stage: build
@@ -41,6 +45,10 @@ build:
         uploads_dir_value="${API_UPLOADS_DIR:-uploads/}"
         mongo_db_value="${API_MONGO_INITDB_DATABASE:-emergenciaschile}"
         mongo_port_value="${API_MONGO_PORT:-27017}"
+        log_level_value="${API_LOG_LEVEL:-info}"
+        log_pretty_value="${API_LOG_PRETTY:-false}"
+        log_destination_value="${API_LOG_DESTINATION:-}"
+        log_http_value="${API_LOG_HTTP:-true}"
 
         {
           echo "NODE_ENV=${API_NODE_ENV:-production}"
@@ -53,6 +61,10 @@ build:
           echo "BASE_URL=$base_url_value"
           echo "ALLOWED_ORIGINS=${API_ALLOWED_ORIGINS:-}"
           echo "UPLOADS_DIR=$uploads_dir_value"
+          echo "LOG_LEVEL=$log_level_value"
+          echo "LOG_PRETTY=$log_pretty_value"
+          echo "LOG_DESTINATION=$log_destination_value"
+          echo "LOG_HTTP=$log_http_value"
           echo "MONGO_INITDB_ROOT_USERNAME=${API_MONGO_INITDB_ROOT_USERNAME:-}"
           echo "MONGO_INITDB_ROOT_PASSWORD=${API_MONGO_INITDB_ROOT_PASSWORD:-}"
           echo "MONGO_INITDB_DATABASE=$mongo_db_value"
@@ -65,9 +77,9 @@ build:
     - docker push "$API_IMAGE"
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
-deploy:
+deploy_dev:
   stage: deploy
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
@@ -98,41 +110,56 @@ deploy:
     - chmod 644 ~/.ssh/known_hosts || true
 
   script:
-    - |
-      if ! grep -A20 '^  api:' "$CI_PROJECT_DIR/docker-compose.yml" | grep -q '^\s*image:'; then
-        tmp="$(mktemp)"
-        awk -v image="$API_IMAGE" '
-          BEGIN {in_api=0; skip=0}
-          /^  api:/ {in_api=1; print; next}
-          in_api && /^[[:space:]]{4}build:/ {print "    image: " image; skip=1; next}
-          skip && /^[[:space:]]{6}/ {next}
-          skip && /^[[:space:]]{4}[^[:space:]]/ {skip=0; in_api=0}
-          {print}
-        ' "$CI_PROJECT_DIR/docker-compose.yml" > "$tmp"
-        mv "$tmp" "$CI_PROJECT_DIR/docker-compose.yml"
-      fi
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "mkdir -p ~/ecl-api"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     - scp -r -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/ecl-database" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
+    - |
+      printf "%s\n%s\n%s\n" "services:" "  api:" "    image: $API_IMAGE" > "$CI_PROJECT_DIR/docker-compose.override.ci.yml"
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$CI_PROJECT_DIR/docker-compose.override.ci.yml" "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-api/"
     # El archivo docker-compose.yml ya fue normalizado localmente para usar image: en api si faltaba.
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "echo \"$CI_REGISTRY_PASSWORD\" | docker login -u \"$CI_REGISTRY_USER\" --password-stdin \"$CI_REGISTRY\""
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export NODE_ENV=\"${API_NODE_ENV:-production}\" PORT=\"${API_PORT:-3000}\" MONGO_URI=\"$API_MONGO_URI\" JWT_SECRET=\"$API_JWT_SECRET\" CLAVE_CORREO=\"$API_CLAVE_CORREO\" EMAIL_FROM=\"$API_EMAIL_FROM\" EMAIL_SERVICE=\"${API_EMAIL_SERVICE:-gmail}\" BASE_URL=\"$API_BASE_URL\" ALLOWED_ORIGINS=\"$API_ALLOWED_ORIGINS\" UPLOADS_DIR=\"${API_UPLOADS_DIR:-uploads/}\" MONGO_INITDB_ROOT_USERNAME=\"$API_MONGO_INITDB_ROOT_USERNAME\" MONGO_INITDB_ROOT_PASSWORD=\"$API_MONGO_INITDB_ROOT_PASSWORD\" MONGO_INITDB_DATABASE=\"${API_MONGO_INITDB_DATABASE:-emergenciaschile}\" MONGO_APP_USERNAME=\"$API_MONGO_APP_USERNAME\" MONGO_APP_PASSWORD=\"$API_MONGO_APP_PASSWORD\" MONGO_PORT=\"${API_MONGO_PORT:-27017}\"; docker-compose -f ~/ecl-api/docker-compose.yml down -v"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export NODE_ENV=\"${API_NODE_ENV:-production}\" PORT=\"${API_PORT:-3000}\" MONGO_URI=\"$API_MONGO_URI\" JWT_SECRET=\"$API_JWT_SECRET\" CLAVE_CORREO=\"$API_CLAVE_CORREO\" EMAIL_FROM=\"$API_EMAIL_FROM\" EMAIL_SERVICE=\"${API_EMAIL_SERVICE:-gmail}\" BASE_URL=\"$API_BASE_URL\" ALLOWED_ORIGINS=\"$API_ALLOWED_ORIGINS\" UPLOADS_DIR=\"${API_UPLOADS_DIR:-uploads/}\" LOG_LEVEL=\"${API_LOG_LEVEL:-info}\" LOG_PRETTY=\"${API_LOG_PRETTY:-false}\" LOG_DESTINATION=\"${API_LOG_DESTINATION:-}\" LOG_HTTP=\"${API_LOG_HTTP:-true}\" MONGO_INITDB_ROOT_USERNAME=\"$API_MONGO_INITDB_ROOT_USERNAME\" MONGO_INITDB_ROOT_PASSWORD=\"$API_MONGO_INITDB_ROOT_PASSWORD\" MONGO_INITDB_DATABASE=\"${API_MONGO_INITDB_DATABASE:-emergenciaschile}\" MONGO_APP_USERNAME=\"$API_MONGO_APP_USERNAME\" MONGO_APP_PASSWORD=\"$API_MONGO_APP_PASSWORD\" MONGO_PORT=\"${API_MONGO_PORT:-27017}\"; docker-compose -f ~/ecl-api/docker-compose.yml -f ~/ecl-api/docker-compose.override.ci.yml down"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker system prune -f"
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "docker pull \"$API_IMAGE\""
     - |
       ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" \
-        "export NODE_ENV=\"${API_NODE_ENV:-production}\" PORT=\"${API_PORT:-3000}\" MONGO_URI=\"$API_MONGO_URI\" JWT_SECRET=\"$API_JWT_SECRET\" CLAVE_CORREO=\"$API_CLAVE_CORREO\" EMAIL_FROM=\"$API_EMAIL_FROM\" EMAIL_SERVICE=\"${API_EMAIL_SERVICE:-gmail}\" BASE_URL=\"$API_BASE_URL\" ALLOWED_ORIGINS=\"$API_ALLOWED_ORIGINS\" UPLOADS_DIR=\"${API_UPLOADS_DIR:-uploads/}\" MONGO_INITDB_ROOT_USERNAME=\"$API_MONGO_INITDB_ROOT_USERNAME\" MONGO_INITDB_ROOT_PASSWORD=\"$API_MONGO_INITDB_ROOT_PASSWORD\" MONGO_INITDB_DATABASE=\"${API_MONGO_INITDB_DATABASE:-emergenciaschile}\" MONGO_APP_USERNAME=\"$API_MONGO_APP_USERNAME\" MONGO_APP_PASSWORD=\"$API_MONGO_APP_PASSWORD\" MONGO_PORT=\"${API_MONGO_PORT:-27017}\"; \
-         docker-compose -f ~/ecl-api/docker-compose.yml up -d mongodb; \
-         docker-compose -f ~/ecl-api/docker-compose.yml up -d --no-build api"
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "rm -rf ~/ecl-api/docker-compose.yml"
+        "export NODE_ENV=\"${API_NODE_ENV:-production}\" PORT=\"${API_PORT:-3000}\" MONGO_URI=\"$API_MONGO_URI\" JWT_SECRET=\"$API_JWT_SECRET\" CLAVE_CORREO=\"$API_CLAVE_CORREO\" EMAIL_FROM=\"$API_EMAIL_FROM\" EMAIL_SERVICE=\"${API_EMAIL_SERVICE:-gmail}\" BASE_URL=\"$API_BASE_URL\" ALLOWED_ORIGINS=\"$API_ALLOWED_ORIGINS\" UPLOADS_DIR=\"${API_UPLOADS_DIR:-uploads/}\" LOG_LEVEL=\"${API_LOG_LEVEL:-info}\" LOG_PRETTY=\"${API_LOG_PRETTY:-false}\" LOG_DESTINATION=\"${API_LOG_DESTINATION:-}\" LOG_HTTP=\"${API_LOG_HTTP:-true}\" MONGO_INITDB_ROOT_USERNAME=\"$API_MONGO_INITDB_ROOT_USERNAME\" MONGO_INITDB_ROOT_PASSWORD=\"$API_MONGO_INITDB_ROOT_PASSWORD\" MONGO_INITDB_DATABASE=\"${API_MONGO_INITDB_DATABASE:-emergenciaschile}\" MONGO_APP_USERNAME=\"$API_MONGO_APP_USERNAME\" MONGO_APP_PASSWORD=\"$API_MONGO_APP_PASSWORD\" MONGO_PORT=\"${API_MONGO_PORT:-27017}\"; \
+         docker-compose -f ~/ecl-api/docker-compose.yml -f ~/ecl-api/docker-compose.override.ci.yml up -d mongodb; \
+         docker-compose -f ~/ecl-api/docker-compose.yml -f ~/ecl-api/docker-compose.override.ci.yml up -d --no-build api"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "rm -rf ~/ecl-api/docker-compose.yml ~/ecl-api/docker-compose.override.ci.yml"
 
   after_script:
     - rm -f id_ci
 
   environment:
-      name: production
+      name: development
       url: http://$DEPLOY_SERVER
 
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_BRANCH == "feature/api-refactor"'
+
+trigger_orchestrator_prod:
+  stage: deploy
+  image: curlimages/curl:8.11.1
+  needs:
+    - build
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - |
+      if [ -z "$ECL_ARCH_PROJECT_ID" ] || [ -z "$ECL_ARCH_TRIGGER_TOKEN" ]; then
+        echo "ECL_ARCH_PROJECT_ID o ECL_ARCH_TRIGGER_TOKEN no definidos"
+        exit 1
+      fi
+    - >
+      curl --fail -X POST
+      -F token="$ECL_ARCH_TRIGGER_TOKEN"
+      -F ref="main"
+      -F variables[TARGET_ENV]=production
+      -F variables[TRIGGER_SOURCE]=ecl-api
+      -F variables[API_IMAGE]="$API_IMAGE"
+      "https://gitlab.com/api/v4/projects/$ECL_ARCH_PROJECT_ID/trigger/pipeline"
+  environment:
+      name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

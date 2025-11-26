@@ -1,19 +1,15 @@
-const http = require('http');
-
 // Evitar que la app intente conectar a la base de datos real durante los tests
 jest.mock('../config/db', () => jest.fn());
+jest.mock('../utils/logger', () => ({
+    info: jest.fn(),
+    error: jest.fn(),
+}));
+
+const logger = require('../utils/logger');
 
 describe('Server Configuration', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        // spy console.log
-        jest.spyOn(console, 'log').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        if (console.log && console.log.mockRestore) {
-            try { console.log.mockRestore(); } catch (e) { /* noop */ }
-        }
     });
 
     it('debería llamar a app.listen con puerto por defecto y loguear', () => {
@@ -38,7 +34,7 @@ describe('Server Configuration', () => {
         // comprobar que el primer argumento (puerto) es 3000 o '3000'
         const calledPortDefault = fakeApp.listen.mock.calls[0][0];
         expect([3000, '3000']).toContain(calledPortDefault);
-        expect(console.log).toHaveBeenCalledWith(expect.stringContaining('Server running on port'));
+        expect(logger.info).toHaveBeenCalledWith({ port: calledPortDefault }, 'Server running');
     });
 
     it('debería usar el puerto de process.env cuando esté definido', () => {
@@ -61,7 +57,7 @@ describe('Server Configuration', () => {
         expect(fakeApp.listen).toHaveBeenCalled();
         const calledPortEnv = fakeApp.listen.mock.calls[0][0];
         expect(['4000', 4000]).toContain(calledPortEnv);
-        expect(console.log).toHaveBeenCalledWith(`Server running on port 4000`);
+        expect(logger.info).toHaveBeenCalledWith({ port: calledPortEnv }, 'Server running');
 
         delete process.env.PORT;
     });

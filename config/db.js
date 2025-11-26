@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
+const logger = require('../utils/logger');
 
 dotenv.config();
 
@@ -9,15 +10,16 @@ const connectDB = async () => {
             useNewUrlParser: true,
             useUnifiedTopology: true,
         });
-        console.log('MongoDB Connected');
+        logger.info('MongoDB Connected');
     } catch (err) {
-        console.error(err.message);
+        logger.error({ err }, 'Error connecting to MongoDB');
+        const errorToThrow = err instanceof Error ? err : new Error('MongoDB connection failed');
         // Solo salir en producción, no en testing
         if (process.env.NODE_ENV !== 'test') {
             process.exit(1);
         } else {
             // En testing, lanzar el error para que las pruebas puedan capturarlo
-            throw err;
+            throw errorToThrow;
         }
     }
 };

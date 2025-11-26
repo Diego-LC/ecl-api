@@ -10,6 +10,9 @@ jest.doMock('../controllers/userController', () => ({
             { _id: '2', name: 'María García', email: 'maria@example.com', role: 'creador' }
         ]);
     }),
+    getUsersCount: jest.fn((req, res) => {
+        res.status(200).json({ count: 2 });
+    }),
     getUserById: jest.fn((req, res) => {
         const userId = req.params.id;
         if (userId === '1') {
