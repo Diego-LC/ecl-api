@@ -65,6 +65,10 @@ docker-compose down
 - `MONGO_URI`: Cadena de conexión a MongoDB (debe apuntar al contenedor correcto)
 - `JWT_SECRET`: Clave para tokens JWT
 - `PORT`: Puerto de la aplicación (3000)
+- `LOG_LEVEL`: Nivel de log (`info` en prod, `debug` en desarrollo), otros posibles: `error`, `warn`, `trace`
+- `LOG_PRETTY`: `true` para ver logs legibles en local (usa `pino-pretty`)
+- `LOG_DESTINATION`: Ruta de archivo si quieres enviar logs a disco (vacío para consola)
+- `LOG_HTTP`: Activa/desactiva el auto-logging de solicitudes HTTP (`true` por defecto)
 
 ### Configuración de MONGO_URI para diferentes escenarios
 

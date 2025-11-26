@@ -1,3 +1,5 @@
+const logger = require('../utils/logger');
+
 /**
  * Middleware para manejo centralizado de errores
  *
@@ -11,8 +13,9 @@
  * @param {Function} next - Función next de Express
  */
 const errorHandler = (err, req, res, next) => {
-    // Log del error para debugging (en producción usar logger apropiado)
-    console.error('Error capturado por errorHandler:', err);
+    // Log del error con el logger centralizado
+    const log = (req && req.log) || logger;
+    log.error({ err, url: req?.originalUrl, method: req?.method }, 'Error capturado por errorHandler');
 
     // Si el error tiene un código de estado específico, usarlo
     const statusCode = err.statusCode || err.status || 500;
