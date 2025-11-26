@@ -10,8 +10,15 @@ const {
 exports.register = asyncHandler(async (req, res) => {
     const { name, email, password, role } = req.body;
 
-    const user = await AuthService.registerUser({ name, email, password, role });
-    res.status(201).json(ResponseBuilder.registerSuccess());
+    try {
+        await AuthService.registerUser({ name, email, password, role });
+        res.status(201).json(ResponseBuilder.registerSuccess());
+    } catch (error) {
+        if (error.message === 'User already exists' || error.statusCode === 409 || error.code === 11000) {
+            return res.status(409).json(ResponseBuilder.userAlreadyExists());
+        }
+        throw error;
+    }
 });
 
 exports.login = asyncHandler(async (req, res) => {
