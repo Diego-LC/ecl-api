@@ -32,6 +32,14 @@
     "sinon": "^21.0.0",
     "supertest": "^7.1.4"
   },
+  "overrides": {
+    "glob": "^10.3.10",
+    "inflight": "^2.0.1"
+  },
+  "resolutions": {
+    "glob": "^10.3.10",
+    "inflight": "^2.0.1"
+  },
   "jest": {
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setupTests.js"
