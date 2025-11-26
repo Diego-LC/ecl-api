@@ -8,15 +8,19 @@ jest.mock('dotenv', () => ({
   config: jest.fn(),
 }));
 
+jest.mock('../utils/logger', () => ({
+  info: jest.fn(),
+  error: jest.fn(),
+}));
+
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
+const logger = require('../utils/logger');
 
 describe('Database Configuration (simplified)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.MONGO_URI = 'mongodb://test-uri:27017/test-db';
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -36,7 +40,7 @@ describe('Database Configuration (simplified)', () => {
       })
     );
 
-    expect(console.log).toHaveBeenCalledWith('MongoDB Connected');
+    expect(logger.info).toHaveBeenCalledWith('MongoDB Connected');
   });
 
   it('should log error and throw when mongoose.connect rejects', async () => {
@@ -44,7 +48,7 @@ describe('Database Configuration (simplified)', () => {
     mongoose.connect.mockRejectedValueOnce(err);
 
     await expect(connectDB()).rejects.toThrow('Connection failed');
-    expect(console.error).toHaveBeenCalledWith(err.message);
+    expect(logger.error).toHaveBeenCalledWith({ err }, 'Error connecting to MongoDB');
   });
 
   // A partir de aquí, restauramos pruebas adicionales pero con defensas para evitar
@@ -79,7 +83,8 @@ describe('Database Configuration (simplified)', () => {
   it('should throw when mongoose.connect rejects with null', async () => {
     mongoose.connect.mockRejectedValueOnce(null);
 
-    await expect(connectDB()).rejects.toThrow();
+    await expect(connectDB()).rejects.toThrow('MongoDB connection failed');
+    expect(logger.error).toHaveBeenCalledWith({ err: null }, 'Error connecting to MongoDB');
   });
 
   it('should handle errors without message', async () => {
@@ -88,7 +93,7 @@ describe('Database Configuration (simplified)', () => {
     mongoose.connect.mockRejectedValueOnce(err);
 
     await expect(connectDB()).rejects.toThrow();
-    expect(console.error).toHaveBeenCalledWith(undefined);
+    expect(logger.error).toHaveBeenCalledWith({ err }, 'Error connecting to MongoDB');
   });
 
   it('should not call process.exit on test environment when connection succeeds', async () => {
@@ -130,7 +135,7 @@ describe('Database Configuration (simplified)', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     expect(spyExit).toHaveBeenCalledWith(1);
-    expect(console.error).toHaveBeenCalledWith('Connection failed');
+    expect(logger.error).toHaveBeenCalledWith({ err: expect.any(Error) }, 'Error connecting to MongoDB');
 
     // Restaurar entorno original
     process.env.NODE_ENV = originalEnv;
