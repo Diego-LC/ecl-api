@@ -1,7 +1,7 @@
 // Configuración de autenticación centralizada
 
 // Puertos válidos para aplicaciones frontend
-const VALID_FRONTEND_PORTS = ['4200', '4201', '4202'];
+const VALID_FRONTEND_PORTS = ['4200', '4201', '4202', '80', '443'];
 
 // Tiempo de expiración del token JWT (1 hora)
 const JWT_EXPIRATION = '1h';

@@ -94,7 +94,9 @@ class AuthService {
         // Verificar si el usuario ya existe
         const existingUser = await User.findOne({ email });
         if (existingUser) {
-            throw new Error('User already exists');
+            const error = new Error('User already exists');
+            error.statusCode = 409;
+            throw error;
         }
 
         // Hashear la contraseña

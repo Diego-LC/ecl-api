@@ -102,6 +102,14 @@ class ResponseBuilder {
     static invalidFrontendPort() {
         return this.error('Invalid frontend port', 400);
     }
+
+    /**
+     * Construye una respuesta para usuario ya existente
+     * @returns {Object} Respuesta de error formateada
+     */
+    static userAlreadyExists() {
+        return this.error('User already exists', 409);
+    }
 }
 
 module.exports = ResponseBuilder;
