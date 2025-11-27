@@ -89,7 +89,14 @@ class MapService {
      */
     static async updateMap(id, updateData) {
         try {
-            const map = await Map.findByIdAndUpdate(id, updateData, { new: true });
+            const dataToUpdate = { ...updateData };
+
+            // Normaliza coordenadas si vienen como string JSON
+            if (typeof dataToUpdate.coordinates === 'string') {
+                dataToUpdate.coordinates = this.parseCoordinates(dataToUpdate.coordinates);
+            }
+
+            const map = await Map.findByIdAndUpdate(id, dataToUpdate, { new: true });
             if (!map) {
                 const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
                 error.statusCode = 404;
