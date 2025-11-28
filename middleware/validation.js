@@ -22,7 +22,7 @@ const VALIDATION_MESSAGES = {
     required: 'Este campo es requerido',
     invalidEmail: 'Formato de email inválido',
     invalidPassword: 'La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número',
-    invalidName: 'El nombre debe tener entre 2 y 50 caracteres',
+    invalidName: 'El nombre debe tener entre 2 y 50 caracteres y solo contener letras y espacios',
     invalidCoordinates: 'Formato de coordenadas inválido',
     invalidRole: 'Rol inválido (debe ser admin, creador o voluntario)',
     invalidDescription: 'La descripción no puede exceder 500 caracteres',
