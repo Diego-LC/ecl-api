@@ -3,11 +3,11 @@ const EmailService = require('../services/EmailService');
 const AuthService = require('../services/AuthService');
 const User = require('../models/User');
 const ResponseBuilder = require('../utils/ResponseBuilder');
+const logger = require('../utils/logger');
 const {
     VALID_FRONTEND_PORTS,
     VALID_FRONTEND_ORIGINS
 } = require('../config/auth');
-const logger = require('../utils/logger');
 
 exports.register = asyncHandler(async (req, res) => {
     const { name, email, password, role } = req.body;
@@ -74,6 +74,15 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     const hasValidPort = frontendPort
         ? VALID_FRONTEND_PORTS.includes(frontendPort)
         : false;
+
+    logger.debug({
+        frontendOrigin,
+        frontendPath,
+        frontendPort,
+        hasValidOrigin,
+        hasValidPort,
+        ip: req.ip
+    }, 'Forgot password frontend info');
 
     if (!hasValidOrigin && !hasValidPort) {
         return res.status(400).json(ResponseBuilder.invalidFrontendPort());

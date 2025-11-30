@@ -30,7 +30,12 @@ class EmailService {
     static async sendPasswordResetEmail(userEmail, token, frontendInfo = {}) {
         const transporter = this.createTransporter();
         const resetUrl = this.buildResetUrl(token, frontendInfo);
-        logger.debug(`Info de frontend para URL de restablecimiento: ${JSON.stringify(frontendInfo)}`);
+        const safeResetUrl = resetUrl.replace(token, '[REDACTED_TOKEN]');
+        logger.info({
+            to: userEmail,
+            resetUrl: safeResetUrl,
+            frontend: frontendInfo
+        }, 'Sending password reset email');
         
         const mailOptions = {
             to: userEmail,

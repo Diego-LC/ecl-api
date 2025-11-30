@@ -1,5 +1,6 @@
 const Map = require('../models/Map');
 const { ERROR_MESSAGES, HTTP_STATUS } = require('../config/maps');
+const logger = require('../utils/logger');
 
 /**
  * Servicio para operaciones de mapas
@@ -27,7 +28,9 @@ class MapService {
                 image: file ? file.filename : null
             });
 
-            return await map.save();
+            const saved = await map.save();
+            logger.info({ mapId: saved._id, name: saved.name }, 'Map created');
+            return saved;
         } catch (error) {
             throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
         }
@@ -98,10 +101,12 @@ class MapService {
 
             const map = await Map.findByIdAndUpdate(id, dataToUpdate, { new: true });
             if (!map) {
+                logger.warn({ mapId: id }, 'Map update attempted but not found');
                 const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
                 error.statusCode = 404;
                 throw error;
             }
+            logger.info({ mapId: map._id }, 'Map updated');
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
@@ -123,10 +128,12 @@ class MapService {
         try {
             const map = await Map.findByIdAndDelete(id);
             if (!map) {
+                logger.warn({ mapId: id }, 'Map delete attempted but not found');
                 const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
                 error.statusCode = 404;
                 throw error;
             }
+            logger.info({ mapId: map._id }, 'Map deleted');
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
