@@ -15,8 +15,8 @@ const VALIDATION_PATTERNS = {
     coordinates: /^\[?\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*\]?$/,
     role: /^(admin|creador|voluntario)$/,
     description: /^.{0,500}$/,
-    // Imágenes base64 con prefijo data URI opcional (sin límite de longitud)
-    resources: /^(data:image\/[a-zA-Z0-9.+-]+;base64,)?[A-Za-z0-9+/=]+$/
+    // Elementos de recurso: texto corto con letras/números/espacios y separadores comunes
+    resourceItem: /^[a-zA-ZÀ-ÿ\u00f1\u00d10-9\s._-]{1,50}$/
 };
 
 // Mensajes de error de validación
@@ -28,7 +28,7 @@ const VALIDATION_MESSAGES = {
     invalidCoordinates: 'Formato de coordenadas inválido',
     invalidRole: 'Rol inválido (debe ser admin, creador o voluntario)',
     invalidDescription: 'La descripción no puede exceder 500 caracteres',
-    invalidResources: 'El recurso debe ser una imagen codificada en Base64'
+    invalidResources: 'Los recursos deben ser texto separados por comas o un arreglo de textos'
 };
 
 /**
@@ -84,6 +84,34 @@ const isValidCoordinates = (coordinates) => {
  */
 const isValidRole = (role) => {
     return VALIDATION_PATTERNS.role.test(role);
+};
+
+/**
+ * Valida lista de recursos (array o string separado por comas)
+ * @param {string|string[]} resources - Recursos a validar
+ * @returns {boolean} True si es válido
+ */
+const isValidResources = (resources) => {
+    if (resources === undefined || resources === null || resources === '') return true;
+    const items = Array.isArray(resources) ? resources : String(resources).split(',');
+    return items
+        .map(item => item.trim())
+        .filter(Boolean)
+        .every(item => VALIDATION_PATTERNS.resourceItem.test(item));
+};
+
+/**
+ * Normaliza recursos a un array de strings sanitizados
+ * @param {string|string[]} resources - Recursos a normalizar
+ * @returns {string[]} Lista de recursos
+ */
+const normalizeResources = (resources) => {
+    if (resources === undefined || resources === null) return [];
+    const items = Array.isArray(resources) ? resources : String(resources).split(',');
+    return items
+        .map(item => sanitizeText(item))
+        .map(item => item.trim())
+        .filter(Boolean);
 };
 
 /**
@@ -174,7 +202,7 @@ const validateMapData = (req, res, next) => {
     if (coordinates && !isValidCoordinates(coordinates)) {
         errors.push({ field: 'coordinates', message: VALIDATION_MESSAGES.invalidCoordinates });
     }
-    if (resources && !VALIDATION_PATTERNS.resources.test(resources)) {
+    if (!isValidResources(resources)) {
         errors.push({ field: 'resources', message: VALIDATION_MESSAGES.invalidResources });
     }
 
@@ -188,7 +216,7 @@ const validateMapData = (req, res, next) => {
     // Sanitizar datos
     req.body.name = sanitizeText(name);
     if (description) req.body.description = sanitizeText(description);
-    if (resources) req.body.resources = sanitizeText(resources);
+    req.body.resources = normalizeResources(resources);
 
     next();
 };

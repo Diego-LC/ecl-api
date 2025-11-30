@@ -15,6 +15,7 @@ const request = require('supertest');
 const mapController = require('../controllers/mapController');
 const Map = require('../models/Map');
 const createTestApp = require('./utils/createTestApp');
+const { UPLOADS_DIR } = require('../config/maps');
 
 // La app se crea en beforeEach para que podamos instalar espías en
 // `mapController` y que las rutas reciban las referencias espía (no las
@@ -242,14 +243,14 @@ describe('Map Routes', () => {
             const multer = require('multer');
 
             const storageConfig = {
-                destination: 'uploads/',
+                destination: UPLOADS_DIR,
                 filename: (req, file, cb) => {
                     cb(null, Date.now() + '-' + file.originalname);
                 },
             };
 
             // Verificar que la configuración tiene la estructura correcta
-            expect(storageConfig.destination).toBe('uploads/');
+            expect(storageConfig.destination).toBe(UPLOADS_DIR);
             expect(typeof storageConfig.filename).toBe('function');
 
             // Ejecutar la función para verificar que funciona
@@ -264,7 +265,7 @@ describe('Map Routes', () => {
             const multer = require('multer');
 
             const destination = (req, file, cb) => {
-                cb(null, 'uploads/');
+                cb(null, UPLOADS_DIR);
             };
 
             const filename = (req, file, cb) => {
@@ -278,7 +279,7 @@ describe('Map Routes', () => {
             // Ejecutar funciones para verificar que funcionan
             destination({}, {}, (error, dest) => {
                 expect(error).toBeNull();
-                expect(dest).toBe('uploads/');
+                expect(dest).toBe(UPLOADS_DIR);
             });
 
             filename({}, { originalname: 'test.jpg' }, (error, name) => {

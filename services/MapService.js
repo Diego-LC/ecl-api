@@ -19,12 +19,13 @@ class MapService {
     static async createMap(mapData, file = null) {
         try {
             const coordinates = this.parseCoordinates(mapData.coordinates);
+            const resources = this.normalizeResources(mapData.resources);
 
             const map = new Map({
                 name: mapData.name,
                 description: mapData.description,
                 coordinates,
-                resources: mapData.resources,
+                resources,
                 image: file ? file.filename : null
             });
 
@@ -99,6 +100,11 @@ class MapService {
                 dataToUpdate.coordinates = this.parseCoordinates(dataToUpdate.coordinates);
             }
 
+            // Normaliza recursos si vienen como string o si se envían vacíos
+            if (dataToUpdate.resources !== undefined) {
+                dataToUpdate.resources = this.normalizeResources(dataToUpdate.resources);
+            }
+
             const map = await Map.findByIdAndUpdate(id, dataToUpdate, { new: true });
             if (!map) {
                 logger.warn({ mapId: id }, 'Map update attempted but not found');
@@ -157,6 +163,19 @@ class MapService {
         } catch (error) {
             throw new Error(ERROR_MESSAGES.INVALID_COORDINATES);
         }
+    }
+
+    /**
+     * Normaliza recursos a un array de strings
+     * @param {string|string[]} resources
+     * @returns {string[]}
+     */
+    static normalizeResources(resources) {
+        if (resources === undefined || resources === null) return [];
+        const items = Array.isArray(resources) ? resources : String(resources).split(',');
+        return items
+            .map(item => item.trim())
+            .filter(Boolean);
     }
 }
 

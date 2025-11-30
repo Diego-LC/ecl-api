@@ -7,6 +7,7 @@ const request = require('supertest');
 const createTestApp = require('./utils/createTestApp');
 const express = require('express');
 const cors = require('cors');
+const { UPLOADS_DIR } = require('../config/maps');
 
 // Función simple para crear opciones CORS para testing
 const createCorsOptions = () => {
@@ -50,7 +51,7 @@ describe('App Configuration', () => {
         });
 
         it('debería servir archivos estáticos de uploads', async () => {
-            app.use('/uploads', express.static('uploads'));
+            app.use('/uploads', express.static(UPLOADS_DIR));
 
             const response = await request(app)
                 .get('/uploads/test.txt')
