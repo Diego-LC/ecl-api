@@ -33,9 +33,9 @@ exports.login = asyncHandler(async (req, res) => {
         res.status(200).json(ResponseBuilder.authSuccess(token, user));
     } catch (error) {
         if (error.message === 'Invalid credentials') {
-            res.status(400).json(ResponseBuilder.invalidCredentials());
+            res.status(401).json(ResponseBuilder.invalidCredentials());
         } else {
-            res.status(500).json({ error: error.message });
+            res.status(500).json(ResponseBuilder.internalError(error.message));
         }
     }
 });
@@ -116,9 +116,9 @@ exports.resetPassword = asyncHandler(async (req, res) => {
         res.status(200).json(ResponseBuilder.passwordResetSuccess());
     } catch (error) {
         if (error.message === 'Token is invalid or has expired') {
-            res.status(400).json(ResponseBuilder.invalidToken());
+            res.status(401).json(ResponseBuilder.invalidToken());
         } else {
-            res.status(500).json({ error: error.message });
+            res.status(500).json(ResponseBuilder.internalError(error.message));
         }
     }
 });
