@@ -52,7 +52,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta formateada
      */
     static registerSuccess() {
-        return this.success(null, 'User registered successfully', 201);
+        return this.success(null, 'Usuario registrado exitosamente', 201);
     }
 
     /**
@@ -76,7 +76,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidCredentials() {
-        return this.error('Invalid credentials', 400);
+        return this.error('Email o contraseña inválidos', 201);
     }
 
     /**
@@ -84,7 +84,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static userNotFound() {
-        return this.error('User not found', 404);
+        return this.error('Usuario no encontrado', 201);
     }
 
     /**
@@ -92,7 +92,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidToken() {
-        return this.error('Token is invalid or has expired', 400);
+        return this.error('Token inválido o ha expirado', 201);
     }
 
     /**
@@ -100,7 +100,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidFrontendPort() {
-        return this.error('Invalid frontend port', 400);
+        return this.error('Puerto de frontend inválido', 201);
     }
 
     /**
@@ -108,7 +108,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static userAlreadyExists() {
-        return this.error('User already exists', 409);
+        return this.error('Usuario ya existe', 201);
     }
 }
 

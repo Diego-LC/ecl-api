@@ -4,7 +4,8 @@ const AuthService = require('../services/AuthService');
 const User = require('../models/User');
 const ResponseBuilder = require('../utils/ResponseBuilder');
 const {
-    VALID_FRONTEND_PORTS
+    VALID_FRONTEND_PORTS,
+    VALID_FRONTEND_ORIGINS
 } = require('../config/auth');
 
 exports.register = asyncHandler(async (req, res) => {
@@ -41,9 +42,19 @@ exports.login = asyncHandler(async (req, res) => {
 exports.forgotPassword = asyncHandler(async (req, res) => {
     const { email } = req.body;
     const frontendPort = req.headers['x-frontend-port'];
+    const frontendOrigin = req.headers['x-frontend-origin'];
+    const frontendPath = req.headers['x-frontend-path'];
 
-    // Validar el puerto recibido
-    if (!VALID_FRONTEND_PORTS.includes(frontendPort)) {
+    // Validar origen o puerto (compatibilidad con dev)
+    const hasValidOrigin = frontendOrigin
+        ? (VALID_FRONTEND_ORIGINS.length === 0 || VALID_FRONTEND_ORIGINS.includes(frontendOrigin))
+        : false;
+
+    const hasValidPort = frontendPort
+        ? VALID_FRONTEND_PORTS.includes(frontendPort)
+        : false;
+
+    if (!hasValidOrigin && !hasValidPort) {
         return res.status(400).json(ResponseBuilder.invalidFrontendPort());
     }
 
@@ -55,7 +66,11 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     const token = AuthService.generateResetToken();
     await AuthService.updateResetToken(user, token);
 
-    await EmailService.sendPasswordResetEmail(user.email, token, frontendPort);
+    await EmailService.sendPasswordResetEmail(user.email, token, {
+        frontendPort,
+        frontendOrigin,
+        frontendPath
+    });
     res.status(200).json(ResponseBuilder.passwordResetEmailSent());
 });
 
