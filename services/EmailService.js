@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const { EMAIL_FROM, EMAIL_SERVICE, BASE_URL } = require('../config/email');
+const logger = require('../utils/logger');
 
 /**
  * Servicio de correo electrónico para enviar notificaciones
@@ -29,6 +30,7 @@ class EmailService {
     static async sendPasswordResetEmail(userEmail, token, frontendInfo = {}) {
         const transporter = this.createTransporter();
         const resetUrl = this.buildResetUrl(token, frontendInfo);
+        logger.debug(`Info de frontend para URL de restablecimiento: ${JSON.stringify(frontendInfo)}`);
         
         const mailOptions = {
             to: userEmail,

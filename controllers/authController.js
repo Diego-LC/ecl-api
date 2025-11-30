@@ -7,6 +7,7 @@ const {
     VALID_FRONTEND_PORTS,
     VALID_FRONTEND_ORIGINS
 } = require('../config/auth');
+const logger = require('../utils/logger');
 
 exports.register = asyncHandler(async (req, res) => {
     const { name, email, password, role } = req.body;
@@ -39,11 +40,31 @@ exports.login = asyncHandler(async (req, res) => {
     }
 });
 
+const buildOrigin = (req) => {
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+    if (!host) return undefined;
+    return `${proto}://${host}`.replace(/\/$/, '');
+};
+
+const extractPathFromReferer = (referer) => {
+    if (!referer) return undefined;
+    try {
+        const url = new URL(referer);
+        const firstSegment = url.pathname.split('/').filter(Boolean)[0];
+        return firstSegment ? `/${firstSegment}` : '/';
+    } catch {
+        return undefined;
+    }
+};
+
 exports.forgotPassword = asyncHandler(async (req, res) => {
     const { email } = req.body;
     const frontendPort = req.headers['x-frontend-port'];
-    const frontendOrigin = req.headers['x-frontend-origin'];
-    const frontendPath = req.headers['x-frontend-path'];
+    const frontendOrigin = req.headers['x-frontend-origin'] || buildOrigin(req);
+    const frontendPath = req.headers['x-frontend-path'] || extractPathFromReferer(req.headers.referer);
+
+    logger.debug(`(AuthController) Info de url del frontend: ${frontendOrigin}, port: ${frontendPort}, path: ${frontendPath}`);
 
     // Validar origen o puerto (compatibilidad con dev)
     const hasValidOrigin = frontendOrigin
