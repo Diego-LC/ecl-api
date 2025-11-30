@@ -9,12 +9,14 @@
 // Validaciones comunes usando expresiones regulares
 const VALIDATION_PATTERNS = {
     email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{8,}$/,
+    // Al menos 8 caracteres, mayúscula, minúscula (incluye ñ/Ñ), número y permite símbolos comunes (. , _ - @ $ ! % * ? &)
+    password: /^(?=.*[a-zñ])(?=.*[A-ZÑ])(?=.*\d)[A-Za-zÑñ\d@$!%*?&._-]{8,}$/,
     name: /^[a-zA-ZÀ-ÿ\u00f1\u00d1\s]{2,50}$/,
     coordinates: /^\[?\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*\]?$/,
     role: /^(admin|creador|voluntario)$/,
     description: /^.{0,500}$/,
-    resources: /^[a-zA-ZÀ-ÿ\u00f1\u00d1\s,]{0,200}$/
+    // Imágenes base64 con prefijo data URI opcional (sin límite de longitud)
+    resources: /^(data:image\/[a-zA-Z0-9.+-]+;base64,)?[A-Za-z0-9+/=]+$/
 };
 
 // Mensajes de error de validación
@@ -26,7 +28,7 @@ const VALIDATION_MESSAGES = {
     invalidCoordinates: 'Formato de coordenadas inválido',
     invalidRole: 'Rol inválido (debe ser admin, creador o voluntario)',
     invalidDescription: 'La descripción no puede exceder 500 caracteres',
-    invalidResources: 'Los recursos no pueden exceder 200 caracteres'
+    invalidResources: 'El recurso debe ser una imagen codificada en Base64'
 };
 
 /**
