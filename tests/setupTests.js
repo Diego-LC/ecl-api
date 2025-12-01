@@ -8,6 +8,31 @@
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 
+// Fuerza que los servidores de pruebas escuchen en 127.0.0.1 para evitar errores EPERM en entornos restringidos
+const http = require('http');
+const originalListen = http.Server.prototype.listen;
+http.Server.prototype.listen = function (port, hostname, backlog, callback) {
+  let cb = callback;
+  let host = hostname;
+  let p = port;
+
+  if (typeof p === 'function') {
+    cb = p;
+    p = 0;
+  }
+  if (typeof host === 'function') {
+    cb = host;
+    host = undefined;
+  }
+  if (typeof backlog === 'function') {
+    cb = backlog;
+  }
+
+  const resolvedPort = typeof p === 'number' ? p : 0;
+  const resolvedHost = host || '127.0.0.1';
+  return originalListen.call(this, resolvedPort, resolvedHost, backlog, cb);
+};
+
 // Antes de cada test, reemplazamos console.log y console.error por spies silenciosos
 // para evitar contaminar la salida de la suite. Usamos defensas para no espiar dos
 // veces la misma función.

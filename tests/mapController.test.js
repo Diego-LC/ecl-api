@@ -20,6 +20,7 @@ jest.mock('multer');
 
 const MapService = require('../services/MapService');
 const Map = require('../models/Map');
+const ResponseBuilder = require('../utils/ResponseBuilder');
 const mapController = require('../controllers/mapController');
 
 describe('Map Controller', () => {
@@ -38,6 +39,22 @@ describe('Map Controller', () => {
             status: jest.fn().mockReturnThis(),
             json: jest.fn()
         };
+
+        // Configurar mocks de ResponseBuilder
+        ResponseBuilder.serverError = jest.fn().mockImplementation((message) => ({
+            success: false,
+            message: message || 'Error interno del servidor',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.158Z',
+            statusCode: 500
+        }));
+        ResponseBuilder.mapNotFound = jest.fn().mockReturnValue({
+            success: false,
+            message: 'Map not found',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.158Z',
+            statusCode: 404
+        });
 
         // Limpiar todos los mocks antes de cada test
         jest.clearAllMocks();
@@ -127,7 +144,8 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -160,7 +178,8 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -201,7 +220,7 @@ describe('Map Controller', () => {
             // Assert
             expect(MapService.getMapById).toHaveBeenCalledWith(mapId);
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError('Map not found'));
         });
 
         it('debería manejar errores al obtener mapa por ID', async () => {
@@ -216,7 +235,8 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -262,7 +282,7 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError('Map not found'));
         });
 
         it('debería manejar errores al actualizar mapa', async () => {
@@ -279,7 +299,8 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -318,7 +339,7 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Map not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError('Map not found'));
         });
 
         it('debería manejar errores al eliminar mapa', async () => {
@@ -333,7 +354,8 @@ describe('Map Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 });

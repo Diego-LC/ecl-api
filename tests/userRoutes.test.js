@@ -45,22 +45,45 @@ jest.doMock('../controllers/userController', () => ({
 }));
 
 const userRoutes = require('../routes/userRoutes');
-
-// Crear aplicación Express simple para testing usando el helper
-const app = createTestApp((app) => {
-    app.use('/users', userRoutes);
-});
-
 const userController = require('../controllers/userController');
 
 describe('User Routes', () => {
+    let app;
+    let server;
+
+    beforeAll(async () => {
+        const testApp = createTestApp((app) => {
+            app.use('/users', userRoutes);
+        });
+        
+        app = testApp.app;
+        server = testApp.server;
+        
+        // Iniciar el servidor
+        await new Promise((resolve, reject) => {
+            server.listen(0, '127.0.0.1', (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    });
+
+    afterAll(async () => {
+        // Cerrar el servidor
+        if (server) {
+            await new Promise((resolve) => {
+                server.close(resolve);
+            });
+        }
+    });
+
     beforeEach(() => {
         jest.clearAllMocks();
     });
 
     describe('GET /users', () => {
         it('debería obtener todos los usuarios correctamente', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .get('/users')
                 .expect(200);
 
@@ -74,7 +97,7 @@ describe('User Routes', () => {
 
     describe('GET /users/:id', () => {
         it('debería obtener un usuario por ID correctamente', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .get('/users/1')
                 .expect(200);
 
@@ -84,7 +107,7 @@ describe('User Routes', () => {
         });
 
         it('debería retornar 404 cuando el usuario no existe', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .get('/users/999')
                 .expect(404);
 
@@ -99,7 +122,7 @@ describe('User Routes', () => {
                 email: 'juan.nuevo@example.com'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/users/1')
                 .send(updateData)
                 .expect(200);
@@ -114,7 +137,7 @@ describe('User Routes', () => {
                 name: 'Usuario Inexistente'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/users/999')
                 .send(updateData)
                 .expect(404);
@@ -125,7 +148,7 @@ describe('User Routes', () => {
 
     describe('DELETE /users/:id', () => {
         it('debería eliminar un usuario correctamente', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .delete('/users/1')
                 .expect(200);
 
@@ -134,7 +157,7 @@ describe('User Routes', () => {
         });
 
         it('debería retornar 404 cuando el usuario a eliminar no existe', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .delete('/users/999')
                 .expect(404);
 
@@ -145,14 +168,14 @@ describe('User Routes', () => {
     describe('Validación de rutas', () => {
         it('debería tener todas las rutas CRUD definidas correctamente', async () => {
             // Verificar que las rutas existen haciendo requests
-            await request(app).get('/users').expect(200);
-            await request(app).get('/users/1').expect(200);
-            await request(app).put('/users/1').expect(200);
-            await request(app).delete('/users/1').expect(200);
+            await request(server).get('/users').expect(200);
+            await request(server).get('/users/1').expect(200);
+            await request(server).put('/users/1').expect(200);
+            await request(server).delete('/users/1').expect(200);
         });
 
         it('debería usar el prefijo /users correctamente', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .get('/users/1');
 
             expect(response.status).toBe(200);

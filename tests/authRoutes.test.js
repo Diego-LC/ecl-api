@@ -11,15 +11,38 @@ jest.doMock('../controllers/authController', () => ({
 }));
 
 const authRoutes = require('../routes/authRoutes');
-
-// Crear aplicación Express simple para testing usando el helper
-const app = createTestApp((app) => {
-    app.use('/auth', authRoutes);
-});
-
 const authController = require('../controllers/authController');
 
 describe('Auth Routes', () => {
+    let app;
+    let server;
+
+    beforeAll(async () => {
+        const testApp = createTestApp((app) => {
+            app.use('/auth', authRoutes);
+        });
+        
+        app = testApp.app;
+        server = testApp.server;
+        
+        // Iniciar el servidor
+        await new Promise((resolve, reject) => {
+            server.listen(0, '127.0.0.1', (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    });
+
+    afterAll(async () => {
+        // Cerrar el servidor
+        if (server) {
+            await new Promise((resolve) => {
+                server.close(resolve);
+            });
+        }
+    });
+
     beforeEach(() => {
         jest.clearAllMocks();
     });
@@ -33,7 +56,7 @@ describe('Auth Routes', () => {
                 role: 'voluntario'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/auth/register')
                 .send(userData)
                 .expect(201);
@@ -50,7 +73,7 @@ describe('Auth Routes', () => {
                 password: 'Password123'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/auth/login')
                 .send(loginData)
                 .expect(200);
@@ -68,7 +91,7 @@ describe('Auth Routes', () => {
                 email: 'juan@example.com'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/auth/forgot-password')
                 .set('x-frontend-port', '4200')
                 .send(emailData)
@@ -85,7 +108,7 @@ describe('Auth Routes', () => {
                 password: 'NewPassword123'
             };
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/auth/reset/valid-token')
                 .send(resetData)
                 .expect(200);
@@ -98,23 +121,23 @@ describe('Auth Routes', () => {
     describe('Validación de rutas', () => {
         it('debería tener todas las rutas definidas correctamente', async () => {
             // Verificar que las rutas existen haciendo requests con datos válidos
-            await request(app).post('/auth/register')
+            await request(server).post('/auth/register')
                 .send({ name: 'TestUser', email: 'test@example.com', password: 'TestPassword123', role: 'voluntario' })
                 .expect(201);
-            await request(app).post('/auth/login')
+            await request(server).post('/auth/login')
                 .send({ email: 'test@example.com', password: 'TestPassword123' })
                 .expect(200);
-            await request(app).post('/auth/forgot-password')
+            await request(server).post('/auth/forgot-password')
                 .set('x-frontend-port', '4200')
                 .send({ email: 'test@example.com' })
                 .expect(200);
-            await request(app).post('/auth/reset/token')
+            await request(server).post('/auth/reset/token')
                 .send({ password: 'NewPassword123' })
                 .expect(200);
         });
 
         it('debería usar el prefijo /auth correctamente', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/auth/register')
                 .send({
                     name: 'TestUser',
