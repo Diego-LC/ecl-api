@@ -1,5 +1,6 @@
 const userController = require('../controllers/userController');
 const User = require('../models/User');
+const ResponseBuilder = require('../utils/ResponseBuilder');
 
 // Mock del modelo User
 jest.mock('../models/User');
@@ -54,7 +55,12 @@ describe('User Controller', () => {
             // Assert
             expect(User.find).toHaveBeenCalled();
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith(users);
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                message: 'Usuarios obtenidos exitosamente',
+                data: users,
+                statusCode: 200
+            }));
         });
 
         it('debería manejar errores al obtener usuarios', async () => {
@@ -67,7 +73,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: expect.stringContaining(errorMessage),
+                statusCode: 500
+            }));
         });
     });
 
@@ -91,7 +101,12 @@ describe('User Controller', () => {
             // Assert
             expect(User.findById).toHaveBeenCalledWith(userId);
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith(user);
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                message: 'Usuario encontrado',
+                data: user,
+                statusCode: 200
+            }));
         });
 
         it('debería retornar 404 cuando el usuario no existe', async () => {
@@ -106,7 +121,11 @@ describe('User Controller', () => {
             // Assert
             expect(User.findById).toHaveBeenCalledWith(userId);
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'User not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: 'Usuario no encontrado',
+                statusCode: 404
+            }));
         });
 
         it('debería manejar errores al obtener usuario por ID', async () => {
@@ -121,7 +140,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: expect.stringContaining(errorMessage),
+                statusCode: 500
+            }));
         });
     });
 
@@ -150,7 +173,12 @@ describe('User Controller', () => {
             // Assert
             expect(User.findByIdAndUpdate).toHaveBeenCalledWith(userId, updateData, { new: true });
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith(updatedUser);
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                message: 'Usuario actualizado exitosamente',
+                data: updatedUser,
+                statusCode: 200
+            }));
         });
 
         it('debería retornar 404 cuando el usuario a actualizar no existe', async () => {
@@ -166,7 +194,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'User not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: 'Usuario no encontrado',
+                statusCode: 404
+            }));
         });
 
         it('debería manejar errores al actualizar usuario', async () => {
@@ -183,7 +215,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: expect.stringContaining(errorMessage),
+                statusCode: 500
+            }));
         });
     });
 
@@ -207,7 +243,12 @@ describe('User Controller', () => {
             // Assert
             expect(User.findByIdAndDelete).toHaveBeenCalledWith(userId);
             expect(mockRes.status).toHaveBeenCalledWith(200);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'User deleted successfully' });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                message: 'Usuario eliminado exitosamente',
+                data: null,
+                statusCode: 200
+            }));
         });
 
         it('debería retornar 404 cuando el usuario a eliminar no existe', async () => {
@@ -221,7 +262,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(404);
-            expect(mockRes.json).toHaveBeenCalledWith({ message: 'User not found' });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: 'Usuario no encontrado',
+                statusCode: 404
+            }));
         });
 
         it('debería manejar errores al eliminar usuario', async () => {
@@ -236,7 +281,11 @@ describe('User Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: false,
+                message: expect.stringContaining(errorMessage),
+                statusCode: 500
+            }));
         });
     });
 });
