@@ -48,7 +48,7 @@ if (db.users.countDocuments() === 0) {
     {
       name: "Usuario Voluntario",
       email: "voluntario@emergenciaschile.cl",
-      role: "volunteer",
+      role: "voluntario",
       createdAt: new Date(),
       active: true
     }
