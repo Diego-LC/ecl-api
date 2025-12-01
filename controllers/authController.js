@@ -3,8 +3,10 @@ const EmailService = require('../services/EmailService');
 const AuthService = require('../services/AuthService');
 const User = require('../models/User');
 const ResponseBuilder = require('../utils/ResponseBuilder');
+const logger = require('../utils/logger');
 const {
-    VALID_FRONTEND_PORTS
+    VALID_FRONTEND_PORTS,
+    VALID_FRONTEND_ORIGINS
 } = require('../config/auth');
 
 exports.register = asyncHandler(async (req, res) => {
@@ -31,19 +33,58 @@ exports.login = asyncHandler(async (req, res) => {
         res.status(200).json(ResponseBuilder.authSuccess(token, user));
     } catch (error) {
         if (error.message === 'Invalid credentials') {
-            res.status(400).json(ResponseBuilder.invalidCredentials());
+            res.status(401).json(ResponseBuilder.invalidCredentials());
         } else {
-            res.status(500).json({ error: error.message });
+            res.status(500).json(ResponseBuilder.internalError(error.message));
         }
     }
 });
 
+const buildOrigin = (req) => {
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+    if (!host) return undefined;
+    return `${proto}://${host}`.replace(/\/$/, '');
+};
+
+const extractPathFromReferer = (referer) => {
+    if (!referer) return undefined;
+    try {
+        const url = new URL(referer);
+        const firstSegment = url.pathname.split('/').filter(Boolean)[0];
+        return firstSegment ? `/${firstSegment}` : '/';
+    } catch {
+        return undefined;
+    }
+};
+
 exports.forgotPassword = asyncHandler(async (req, res) => {
     const { email } = req.body;
     const frontendPort = req.headers['x-frontend-port'];
+    const frontendOrigin = req.headers['x-frontend-origin'] || buildOrigin(req);
+    const frontendPath = req.headers['x-frontend-path'] || extractPathFromReferer(req.headers.referer);
 
-    // Validar el puerto recibido
-    if (!VALID_FRONTEND_PORTS.includes(frontendPort)) {
+    logger.debug(`(AuthController) Info de url del frontend: ${frontendOrigin}, port: ${frontendPort}, path: ${frontendPath}`);
+
+    // Validar origen o puerto (compatibilidad con dev)
+    const hasValidOrigin = frontendOrigin
+        ? (VALID_FRONTEND_ORIGINS.length === 0 || VALID_FRONTEND_ORIGINS.includes(frontendOrigin))
+        : false;
+
+    const hasValidPort = frontendPort
+        ? VALID_FRONTEND_PORTS.includes(frontendPort)
+        : false;
+
+    logger.debug({
+        frontendOrigin,
+        frontendPath,
+        frontendPort,
+        hasValidOrigin,
+        hasValidPort,
+        ip: req.ip
+    }, 'Forgot password frontend info');
+
+    if (!hasValidOrigin && !hasValidPort) {
         return res.status(400).json(ResponseBuilder.invalidFrontendPort());
     }
 
@@ -55,7 +96,11 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     const token = AuthService.generateResetToken();
     await AuthService.updateResetToken(user, token);
 
-    await EmailService.sendPasswordResetEmail(user.email, token, frontendPort);
+    await EmailService.sendPasswordResetEmail(user.email, token, {
+        frontendPort,
+        frontendOrigin,
+        frontendPath
+    });
     res.status(200).json(ResponseBuilder.passwordResetEmailSent());
 });
 
@@ -71,9 +116,9 @@ exports.resetPassword = asyncHandler(async (req, res) => {
         res.status(200).json(ResponseBuilder.passwordResetSuccess());
     } catch (error) {
         if (error.message === 'Token is invalid or has expired') {
-            res.status(400).json(ResponseBuilder.invalidToken());
+            res.status(401).json(ResponseBuilder.invalidToken());
         } else {
-            res.status(500).json({ error: error.message });
+            res.status(500).json(ResponseBuilder.internalError(error.message));
         }
     }
 });

@@ -52,7 +52,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta formateada
      */
     static registerSuccess() {
-        return this.success(null, 'User registered successfully', 201);
+        return this.success(null, 'Usuario registrado exitosamente', 201);
     }
 
     /**
@@ -76,7 +76,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidCredentials() {
-        return this.error('Invalid credentials', 400);
+        return this.error('Email o contraseña inválidos', 401);
     }
 
     /**
@@ -84,7 +84,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static userNotFound() {
-        return this.error('User not found', 404);
+        return this.error('Usuario no encontrado', 404);
     }
 
     /**
@@ -92,7 +92,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidToken() {
-        return this.error('Token is invalid or has expired', 400);
+        return this.error('Token inválido o ha expirado', 401);
     }
 
     /**
@@ -100,7 +100,7 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static invalidFrontendPort() {
-        return this.error('Invalid frontend port', 400);
+        return this.error('Puerto de frontend inválido', 400);
     }
 
     /**
@@ -108,7 +108,42 @@ class ResponseBuilder {
      * @returns {Object} Respuesta de error formateada
      */
     static userAlreadyExists() {
-        return this.error('User already exists', 409);
+        return this.error('Usuario ya existe', 409);
+    }
+
+    /**
+     * Construye una respuesta de validación fallida
+     * @param {Object} validationErrors - Errores de validación específicos
+     * @returns {Object} Respuesta de error formateada
+     */
+    static validationError(validationErrors) {
+        return this.error('Datos de entrada inválidos', 400, validationErrors);
+    }
+
+    /**
+     * Construye una respuesta de acceso denegado
+     * @returns {Object} Respuesta de error formateada
+     */
+    static unauthorized() {
+        return this.error('No tienes permisos para acceder a este recurso', 403);
+    }
+
+    /**
+     * Construye una respuesta de recurso no encontrado
+     * @param {string} resourceName - Nombre del recurso no encontrado
+     * @returns {Object} Respuesta de error formateada
+     */
+    static notFound(resourceName = 'Recurso') {
+        return this.error(`${resourceName} no encontrado`, 404);
+    }
+
+    /**
+     * Construye una respuesta de error del servidor
+     * @param {string} message - Mensaje de error interno
+     * @returns {Object} Respuesta de error formateada
+     */
+    static internalError(message = 'Error interno del servidor') {
+        return this.error(message, 500);
     }
 }
 

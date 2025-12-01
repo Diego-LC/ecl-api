@@ -24,7 +24,7 @@ const createCorsOptions = () => {
         origin: allowedOrigins,
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'x-frontend-port']
+        allowedHeaders: ['Content-Type', 'Authorization', 'x-frontend-port', 'x-frontend-origin', 'x-frontend-path']
     };
 };
 

@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const pinoHttp = require('pino-http');
 const { createCorsOptions } = require('./config/cors');
+const { UPLOADS_DIR } = require('./config/maps');
 const logger = require('./utils/logger');
 
 dotenv.config();
@@ -12,7 +13,7 @@ dotenv.config();
 connectDB();
 
 // Middleware
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static(UPLOADS_DIR));
 app.use(express.json());
 
 // HTTP logging with Pino

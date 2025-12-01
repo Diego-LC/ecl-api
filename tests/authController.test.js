@@ -70,10 +70,10 @@ describe('Auth Controller', () => {
         });
         ResponseBuilder.invalidCredentials = jest.fn().mockReturnValue({
             success: false,
-            message: 'Invalid credentials',
+            message: 'Email o contraseña inválidos',
             errors: null,
             timestamp: '2025-10-19T22:17:57.132Z',
-            statusCode: 400
+            statusCode: 401
         });
         ResponseBuilder.userAlreadyExists = jest.fn().mockReturnValue({
             success: false,
@@ -112,11 +112,18 @@ describe('Auth Controller', () => {
         });
         ResponseBuilder.invalidToken = jest.fn().mockReturnValue({
             success: false,
-            message: 'Token is invalid or has expired',
+            message: 'Token inválido o ha expirado',
             errors: null,
             timestamp: '2025-10-19T22:17:57.158Z',
-            statusCode: 400
+            statusCode: 401
         });
+        ResponseBuilder.serverError = jest.fn().mockImplementation((message) => ({
+            success: false,
+            message: message || 'Error interno del servidor',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.158Z',
+            statusCode: 500
+        }));
 
         // Configurar mocks de AuthService
         AuthService.validateCredentials = jest.fn();
@@ -209,7 +216,8 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -270,7 +278,7 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(AuthService.validateCredentials).toHaveBeenCalledWith('usuario@inexistente.com', 'password123');
-            expect(mockRes.status).toHaveBeenCalledWith(400);
+            expect(mockRes.status).toHaveBeenCalledWith(401);
             expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidCredentials());
             expect(ResponseBuilder.invalidCredentials).toHaveBeenCalled();
         });
@@ -298,7 +306,7 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(AuthService.validateCredentials).toHaveBeenCalledWith('juan@example.com', 'wrong-password');
-            expect(mockRes.status).toHaveBeenCalledWith(400);
+            expect(mockRes.status).toHaveBeenCalledWith(401);
             expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidCredentials());
             expect(ResponseBuilder.invalidCredentials).toHaveBeenCalled();
         });
@@ -321,7 +329,8 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Database connection error' });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.internalError('Database connection error'));
+            expect(ResponseBuilder.internalError).toHaveBeenCalledWith('Database connection error');
         });
     });
 
@@ -427,7 +436,8 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: errorMessage });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.serverError(errorMessage));
+            expect(ResponseBuilder.serverError).toHaveBeenCalledWith(errorMessage);
         });
     });
 
@@ -480,7 +490,7 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(AuthService.verifyResetToken).toHaveBeenCalledWith('invalid-token');
-            expect(mockRes.status).toHaveBeenCalledWith(400);
+            expect(mockRes.status).toHaveBeenCalledWith(401);
             expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.invalidToken());
             expect(ResponseBuilder.invalidToken).toHaveBeenCalled();
         });
@@ -503,7 +513,8 @@ describe('Auth Controller', () => {
 
             // Assert
             expect(mockRes.status).toHaveBeenCalledWith(500);
-            expect(mockRes.json).toHaveBeenCalledWith({ error: 'Database connection error' });
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.internalError('Database connection error'));
+            expect(ResponseBuilder.internalError).toHaveBeenCalledWith('Database connection error');
         });
     });
 });

@@ -44,7 +44,7 @@ describe('ResponseBuilder helpers', () => {
                 result: ResponseBuilder.registerSuccess(),
                 expected: {
                     success: true,
-                    message: 'User registered successfully',
+                    message: 'Usuario registrado exitosamente',
                     data: null,
                     statusCode: 201
                 }
@@ -62,27 +62,27 @@ describe('ResponseBuilder helpers', () => {
             {
                 name: 'invalidCredentials',
                 result: ResponseBuilder.invalidCredentials(),
-                expected: { success: false, message: 'Invalid credentials', statusCode: 400 }
+                expected: { success: false, message: 'Email o contraseña inválidos', statusCode: 401 }
             },
             {
                 name: 'userNotFound',
                 result: ResponseBuilder.userNotFound(),
-                expected: { success: false, message: 'User not found', statusCode: 404 }
+                expected: { success: false, message: 'Usuario no encontrado', statusCode: 404 }
             },
             {
                 name: 'invalidToken',
                 result: ResponseBuilder.invalidToken(),
-                expected: { success: false, message: 'Token is invalid or has expired', statusCode: 400 }
+                expected: { success: false, message: 'Token inválido o ha expirado', statusCode: 401 }
             },
             {
                 name: 'invalidFrontendPort',
                 result: ResponseBuilder.invalidFrontendPort(),
-                expected: { success: false, message: 'Invalid frontend port', statusCode: 400 }
+                expected: { success: false, message: 'Puerto de frontend inválido', statusCode: 400 }
             },
             {
                 name: 'userAlreadyExists',
                 result: ResponseBuilder.userAlreadyExists(),
-                expected: { success: false, message: 'User already exists', statusCode: 409 }
+                expected: { success: false, message: 'Usuario ya existe', statusCode: 409 }
             }
         ];
 

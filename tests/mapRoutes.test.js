@@ -15,6 +15,8 @@ const request = require('supertest');
 const mapController = require('../controllers/mapController');
 const Map = require('../models/Map');
 const createTestApp = require('./utils/createTestApp');
+const ResponseBuilder = require('../utils/ResponseBuilder');
+const { UPLOADS_DIR } = require('../config/maps');
 
 // La app se crea en beforeEach para que podamos instalar espías en
 // `mapController` y que las rutas reciban las referencias espía (no las
@@ -23,20 +25,56 @@ const createTestApp = require('./utils/createTestApp');
 
 describe('Map Routes', () => {
     let app;
-    beforeEach(() => {
+    let server;
+
+    beforeAll(async () => {
         jest.clearAllMocks();
         jest.spyOn(mapController, 'createMap');
         jest.spyOn(mapController, 'getAllMaps');
         jest.spyOn(mapController, 'getMapById');
         jest.spyOn(mapController, 'updateMap');
         jest.spyOn(mapController, 'deleteMap');
-        app = createTestApp((app) => {
+        
+        // Configurar mocks de ResponseBuilder solo para serverError
+        ResponseBuilder.serverError = jest.fn().mockImplementation((message) => ({
+            success: false,
+            message: message || 'Error interno del servidor',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.158Z',
+            statusCode: 500
+        }));
+        
+        const testApp = createTestApp((app) => {
             app.post('/maps', mapController.createMap);
             app.get('/maps', mapController.getAllMaps);
             app.get('/maps/:id', mapController.getMapById);
             app.put('/maps/:id', mapController.updateMap);
             app.delete('/maps/:id', mapController.deleteMap);
         });
+        
+        app = testApp.app;
+        server = testApp.server;
+        
+        // Iniciar el servidor
+        await new Promise((resolve, reject) => {
+            server.listen(0, '127.0.0.1', (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    });
+
+    afterAll(async () => {
+        // Cerrar el servidor
+        if (server) {
+            await new Promise((resolve) => {
+                server.close(resolve);
+            });
+        }
+    });
+
+    beforeEach(() => {
+        jest.clearAllMocks();
     });
 
     describe('POST /maps', () => {
@@ -54,7 +92,7 @@ describe('Map Routes', () => {
                 return this;
             });
 
-            const response = await request(app).post('/maps').send(mapData).expect(201);
+            const response = await request(server).post('/maps').send(mapData).expect(201);
 
             expect(response.body).toHaveProperty('_id', '507f1f77bcf86cd799439011');
             expect(response.body).toHaveProperty('name', 'Nuevo Mapa');
@@ -74,7 +112,7 @@ describe('Map Routes', () => {
                 { _id: '2', name: 'Mapa 2', description: 'Descripción 2', coordinates: [-71, -34] },
             ]);
 
-            const response = await request(app).get('/maps').expect(200);
+            const response = await request(server).get('/maps').expect(200);
 
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body).toHaveLength(2);
@@ -101,7 +139,7 @@ describe('Map Routes', () => {
                 return null;
             });
 
-            const response = await request(app).get('/maps/1').expect(200);
+            const response = await request(server).get('/maps/1').expect(200);
 
             expect(response.body).toHaveProperty('_id', '1');
             expect(response.body).toHaveProperty('name', 'Mapa 1');
@@ -113,7 +151,7 @@ describe('Map Routes', () => {
         it('debería retornar 404 cuando el mapa no existe', async () => {
             // Cuando findById devuelve null, el controlador debe retornar 404
             jest.spyOn(Map, 'findById').mockImplementation(async () => null);
-            const response = await request(app).get('/maps/999').expect(404);
+            const response = await request(server).get('/maps/999').expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -131,7 +169,7 @@ describe('Map Routes', () => {
                 return null;
             });
 
-            const response = await request(app).put('/maps/1').send(updateData).expect(200);
+            const response = await request(server).put('/maps/1').send(updateData).expect(200);
 
             expect(response.body).toHaveProperty('_id', '1');
             expect(response.body).toHaveProperty('name', 'Mapa Actualizado');
@@ -147,7 +185,7 @@ describe('Map Routes', () => {
                 name: 'Mapa Inexistente',
             };
             jest.spyOn(Map, 'findByIdAndUpdate').mockImplementation(async () => null);
-            const response = await request(app).put('/maps/999').send(updateData).expect(404);
+            const response = await request(server).put('/maps/999').send(updateData).expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -160,7 +198,7 @@ describe('Map Routes', () => {
                 return null;
             });
 
-            const response = await request(app).delete('/maps/1').expect(200);
+            const response = await request(server).delete('/maps/1').expect(200);
 
             expect(response.body).toEqual({ message: 'Map deleted successfully' });
             expect(Map.findByIdAndDelete).toHaveBeenCalledWith('1');
@@ -169,7 +207,7 @@ describe('Map Routes', () => {
         });
 
         it('debería retornar 404 cuando el mapa a eliminar no existe', async () => {
-            const response = await request(app).delete('/maps/999').expect(404);
+            const response = await request(server).delete('/maps/999').expect(404);
 
             expect(response.body).toEqual({ error: 'Map not found' });
         });
@@ -194,18 +232,18 @@ describe('Map Routes', () => {
             );
 
             // Verificar que las rutas existen haciendo requests
-            await request(app)
+            await request(server)
                 .post('/maps')
                 .send({ name: 'X', description: 'Y', coordinates: '[]' })
                 .expect(201);
-            await request(app).get('/maps').expect(200);
-            await request(app).get('/maps/1').expect(200);
-            await request(app).put('/maps/1').send({ name: 'X2' }).expect(200);
-            await request(app).delete('/maps/1').expect(200);
+            await request(server).get('/maps').expect(200);
+            await request(server).get('/maps/1').expect(200);
+            await request(server).put('/maps/1').send({ name: 'X2' }).expect(200);
+            await request(server).delete('/maps/1').expect(200);
         });
 
         it('debería usar el prefijo /maps correctamente', async () => {
-            const response = await request(app).get('/maps/1');
+            const response = await request(server).get('/maps/1');
 
             expect(response.status).toBe(200);
         });
@@ -242,14 +280,14 @@ describe('Map Routes', () => {
             const multer = require('multer');
 
             const storageConfig = {
-                destination: 'uploads/',
+                destination: UPLOADS_DIR,
                 filename: (req, file, cb) => {
                     cb(null, Date.now() + '-' + file.originalname);
                 },
             };
 
             // Verificar que la configuración tiene la estructura correcta
-            expect(storageConfig.destination).toBe('uploads/');
+            expect(storageConfig.destination).toBe(UPLOADS_DIR);
             expect(typeof storageConfig.filename).toBe('function');
 
             // Ejecutar la función para verificar que funciona
@@ -264,7 +302,7 @@ describe('Map Routes', () => {
             const multer = require('multer');
 
             const destination = (req, file, cb) => {
-                cb(null, 'uploads/');
+                cb(null, UPLOADS_DIR);
             };
 
             const filename = (req, file, cb) => {
@@ -278,7 +316,7 @@ describe('Map Routes', () => {
             // Ejecutar funciones para verificar que funcionan
             destination({}, {}, (error, dest) => {
                 expect(error).toBeNull();
-                expect(dest).toBe('uploads/');
+                expect(dest).toBe(UPLOADS_DIR);
             });
 
             filename({}, { originalname: 'test.jpg' }, (error, name) => {

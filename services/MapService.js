@@ -1,5 +1,6 @@
 const Map = require('../models/Map');
 const { ERROR_MESSAGES, HTTP_STATUS } = require('../config/maps');
+const logger = require('../utils/logger');
 
 /**
  * Servicio para operaciones de mapas
@@ -18,16 +19,19 @@ class MapService {
     static async createMap(mapData, file = null) {
         try {
             const coordinates = this.parseCoordinates(mapData.coordinates);
+            const resources = this.normalizeResources(mapData.resources);
 
             const map = new Map({
                 name: mapData.name,
                 description: mapData.description,
                 coordinates,
-                resources: mapData.resources,
+                resources,
                 image: file ? file.filename : null
             });
 
-            return await map.save();
+            const saved = await map.save();
+            logger.info({ mapId: saved._id, name: saved.name }, 'Map created');
+            return saved;
         } catch (error) {
             throw new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
         }
@@ -96,12 +100,19 @@ class MapService {
                 dataToUpdate.coordinates = this.parseCoordinates(dataToUpdate.coordinates);
             }
 
+            // Normaliza recursos si vienen como string o si se envían vacíos
+            if (dataToUpdate.resources !== undefined) {
+                dataToUpdate.resources = this.normalizeResources(dataToUpdate.resources);
+            }
+
             const map = await Map.findByIdAndUpdate(id, dataToUpdate, { new: true });
             if (!map) {
+                logger.warn({ mapId: id }, 'Map update attempted but not found');
                 const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
                 error.statusCode = 404;
                 throw error;
             }
+            logger.info({ mapId: map._id }, 'Map updated');
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
@@ -123,10 +134,12 @@ class MapService {
         try {
             const map = await Map.findByIdAndDelete(id);
             if (!map) {
+                logger.warn({ mapId: id }, 'Map delete attempted but not found');
                 const error = new Error(ERROR_MESSAGES.MAP_NOT_FOUND);
                 error.statusCode = 404;
                 throw error;
             }
+            logger.info({ mapId: map._id }, 'Map deleted');
             return map;
         } catch (error) {
             if (error.message === ERROR_MESSAGES.MAP_NOT_FOUND) {
@@ -150,6 +163,19 @@ class MapService {
         } catch (error) {
             throw new Error(ERROR_MESSAGES.INVALID_COORDINATES);
         }
+    }
+
+    /**
+     * Normaliza recursos a un array de strings
+     * @param {string|string[]} resources
+     * @returns {string[]}
+     */
+    static normalizeResources(resources) {
+        if (resources === undefined || resources === null) return [];
+        const items = Array.isArray(resources) ? resources : String(resources).split(',');
+        return items
+            .map(item => item.trim())
+            .filter(Boolean);
     }
 }
 

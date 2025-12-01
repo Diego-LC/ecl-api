@@ -7,6 +7,7 @@ const request = require('supertest');
 const createTestApp = require('./utils/createTestApp');
 const express = require('express');
 const cors = require('cors');
+const { UPLOADS_DIR } = require('../config/maps');
 
 // Función simple para crear opciones CORS para testing
 const createCorsOptions = () => {
@@ -28,11 +29,32 @@ const createCorsOptions = () => {
 
 describe('App Configuration', () => {
     let app;
+    let server;
 
-    beforeEach(() => {
-        app = createTestApp((app) => {
+    beforeAll(async () => {
+        const testApp = createTestApp((app) => {
             app.use(cors(createCorsOptions()));
         });
+        
+        app = testApp.app;
+        server = testApp.server;
+        
+        // Iniciar el servidor
+        await new Promise((resolve, reject) => {
+            server.listen(0, '127.0.0.1', (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    });
+
+    afterAll(async () => {
+        // Cerrar el servidor
+        if (server) {
+            await new Promise((resolve) => {
+                server.close(resolve);
+            });
+        }
     });
 
     describe('Middleware básico', () => {
@@ -41,7 +63,7 @@ describe('App Configuration', () => {
                 res.json({ received: req.body });
             });
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/test')
                 .send({ test: 'data' })
                 .expect(200);
@@ -50,9 +72,9 @@ describe('App Configuration', () => {
         });
 
         it('debería servir archivos estáticos de uploads', async () => {
-            app.use('/uploads', express.static('uploads'));
+            app.use('/uploads', express.static(UPLOADS_DIR));
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/uploads/test.txt')
                 .expect(404); // Archivo no existe, pero prueba que el middleware está configurado
         });
@@ -64,7 +86,7 @@ describe('App Configuration', () => {
                 res.json({ cors: 'working' });
             });
 
-            const response = await request(app)
+            const response = await request(server)
                 .options('/test')
                 .set('Origin', 'http://localhost:5173')
                 .expect(204); // OPTIONS sin cuerpo devuelve 204
@@ -94,7 +116,7 @@ describe('App Configuration', () => {
                 res.json({ body: req.body });
             });
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/test-json')
                 .send({ message: 'test' })
                 .expect(200);

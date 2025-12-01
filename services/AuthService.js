@@ -2,12 +2,20 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
+const logger = require('../utils/logger');
 const {
     JWT_EXPIRATION,
     BCRYPT_SALT_ROUNDS,
     RESET_TOKEN_BYTES,
     PASSWORD_RESET_EXPIRATION
 } = require('../config/auth');
+
+const maskEmail = (email = '') => {
+    const [user, domain] = email.split('@');
+    if (!domain) return email ? '***' : '';
+    const visible = user ? user.slice(0, 2) : '';
+    return `${visible}***@${domain}`;
+};
 
 class AuthService {
     /**
@@ -33,14 +41,17 @@ class AuthService {
     static async validateCredentials(email, password) {
         const user = await User.findOne({ email });
         if (!user) {
+            logger.warn({ email: maskEmail(email) }, 'Login failed: user not found');
             throw new Error('Invalid credentials');
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
+            logger.warn({ email: maskEmail(email) }, 'Login failed: invalid password');
             throw new Error('Invalid credentials');
         }
 
+        logger.debug({ userId: user._id, role: user.role }, 'Login validated');
         return user;
     }
 
@@ -61,7 +72,9 @@ class AuthService {
     static async updateResetToken(user, token) {
         user.resetPasswordToken = token;
         user.resetPasswordExpires = Date.now() + PASSWORD_RESET_EXPIRATION;
-        return await user.save();
+        const saved = await user.save();
+        logger.info({ userId: user._id }, 'Reset token updated for user');
+        return saved;
     }
 
     /**
