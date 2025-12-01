@@ -1,7 +1,15 @@
 // Configuración de mapas centralizada
+const fs = require('fs');
+const path = require('path');
 
 // Directorio donde se guardan los archivos subidos
-const UPLOADS_DIR = process.env.UPLOADS_DIR || 'uploads/';
+const rawUploadsDir = process.env.UPLOADS_DIR || 'uploads/';
+const UPLOADS_DIR = path.resolve(__dirname, '..', rawUploadsDir);
+
+// Asegura que el directorio de uploads exista para evitar errores ENOENT
+if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 // Mensajes de error comunes
 const ERROR_MESSAGES = {

@@ -41,6 +41,10 @@ services:
       BASE_URL: ${BASE_URL}
       UPLOADS_DIR: ${UPLOADS_DIR}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      LOG_PRETTY: ${LOG_PRETTY:-true}
+      LOG_DESTINATION: ${LOG_DESTINATION:-}
+      LOG_HTTP: ${LOG_HTTP:-true}
     networks:
       - emergenciaschile-network
     depends_on:

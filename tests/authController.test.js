@@ -75,6 +75,13 @@ describe('Auth Controller', () => {
             timestamp: '2025-10-19T22:17:57.132Z',
             statusCode: 400
         });
+        ResponseBuilder.userAlreadyExists = jest.fn().mockReturnValue({
+            success: false,
+            message: 'User already exists',
+            errors: null,
+            timestamp: '2025-10-19T22:17:57.139Z',
+            statusCode: 409
+        });
         ResponseBuilder.userNotFound = jest.fn().mockReturnValue({
             success: false,
             message: 'User not found',
@@ -154,6 +161,32 @@ describe('Auth Controller', () => {
             expect(mockRes.status).toHaveBeenCalledWith(201);
             expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.registerSuccess());
             expect(ResponseBuilder.registerSuccess).toHaveBeenCalled();
+        });
+
+        it('debería retornar 409 si el email ya existe', async () => {
+            // Arrange
+            const userData = {
+                name: 'Juan Pérez',
+                email: 'juan@example.com',
+                password: 'password123',
+                role: 'voluntario'
+            };
+
+            mockReq.body = userData;
+
+            const existingError = new Error('User already exists');
+            existingError.statusCode = 409;
+
+            AuthService.registerUser.mockRejectedValue(existingError);
+
+            // Act
+            await authController.register(mockReq, mockRes);
+
+            // Assert
+            expect(AuthService.registerUser).toHaveBeenCalledWith(userData);
+            expect(mockRes.status).toHaveBeenCalledWith(409);
+            expect(mockRes.json).toHaveBeenCalledWith(ResponseBuilder.userAlreadyExists());
+            expect(ResponseBuilder.userAlreadyExists).toHaveBeenCalled();
         });
 
         it('debería manejar errores al registrar usuario', async () => {

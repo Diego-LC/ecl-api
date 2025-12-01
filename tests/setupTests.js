@@ -6,6 +6,8 @@
 //  - No mockeamos globalmente `../config/db` aquí. Algunos tests (p. ej. `db.test.js`)
 //    requieren la implementación real de `connectDB()` y gestionan sus propios mocks.
 
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+
 // Antes de cada test, reemplazamos console.log y console.error por spies silenciosos
 // para evitar contaminar la salida de la suite. Usamos defensas para no espiar dos
 // veces la misma función.
