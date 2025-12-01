@@ -1,3 +1,4 @@
+const ResponseBuilder = require('../utils/ResponseBuilder');
 /**
  * Middleware para manejo automático de errores en funciones asíncronas
  *
@@ -36,7 +37,8 @@ const asyncHandler = (fn) => (req, res, next) => {
         try {
             const statusCode = err.statusCode || err.status || 500;
             if (res && typeof res.status === 'function' && typeof res.json === 'function') {
-                return res.status(statusCode).json({ error: err.message });
+                // Usar ResponseBuilder para mantener consistencia
+                return res.status(statusCode).json(ResponseBuilder.serverError(err.message));
             }
         } catch (e) {
             // Si no se puede retornar una respuesta, relanzar el error
