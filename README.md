@@ -33,7 +33,7 @@ Pruebas unitarias y de integración: `npm test`, `npm run test:coverage`, `npm r
 El proyecto incluye `docker-compose.yml` con dos servicios (MongoDB y API) y un `Dockerfile` multi-stage. Usa `docker compose up -d` para levantar ambos y consulta la guía Docker para detalles de puertos, volúmenes y escenarios avanzados.
 
 ## Documentación
-- Guía completa de arquitectura, endpoints y flujos: [`../ecl-docs/docs-ecl-api/README.md`](../ecl-docs/docs-ecl-api/README.md)
-- Manual actualizado de contenedores y despliegue: [`../ecl-docs/docs-ecl-api/README-Docker.md`](../ecl-docs/docs-ecl-api/README-Docker.md)
+- Guía completa de arquitectura, endpoints y flujos: [`../ecl-docs/docs-ecl-api/README.md`](https://gitlab.com/dci-project/tis-dci/proyectos/2025-2s/emergenciaschile/ecl-doc/docs-ecl-api/README.md)
+- Manual actualizado de contenedores y despliegue: [`../ecl-docs/docs-ecl-api/README-Docker.md`](https://gitlab.com/dci-project/tis-dci/proyectos/2025-2s/emergenciaschile/ecl-doc/docs-ecl-api/README-Docker.md)
 
 Ambos documentos concentran la información extensa (diagramas, troubleshooting y lineamientos operativos); este README solo resume el uso básico dentro del repositorio `ecl-api`.
