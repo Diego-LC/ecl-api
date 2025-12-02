@@ -27,6 +27,9 @@ exports.getUserById = async (req, res) => {
         }
         res.status(200).json(ResponseBuilder.success(user, 'Usuario encontrado'));
     } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json(ResponseBuilder.error('Invalid user ID format', 400));
+        }
         res.status(500).json(ResponseBuilder.internalError(error.message));
     }
 };
@@ -39,6 +42,9 @@ exports.updateUser = async (req, res) => {
         }
         res.status(200).json(ResponseBuilder.success(user, 'Usuario actualizado exitosamente'));
     } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json(ResponseBuilder.error('Invalid user ID format', 400));
+        }
         res.status(500).json(ResponseBuilder.internalError(error.message));
     }
 };
@@ -51,6 +57,9 @@ exports.deleteUser = async (req, res) => {
         }
         res.status(200).json(ResponseBuilder.success(null, 'Usuario eliminado exitosamente'));
     } catch (error) {
+        if (error.name === 'CastError') {
+            return res.status(400).json(ResponseBuilder.error('Invalid user ID format', 400));
+        }
         res.status(500).json(ResponseBuilder.internalError(error.message));
     }
 };

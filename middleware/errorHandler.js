@@ -29,6 +29,7 @@ const errorHandler = (err, req, res, next) => {
     // Formatear respuesta de error
     const errorResponse = {
         error: err.message || 'Error interno del servidor',
+        requestId: req.id, // ID único de la petición para trazabilidad
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
     };
 
