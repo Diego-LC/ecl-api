@@ -19,11 +19,20 @@ const errorHandler = (err, req, res, next) => {
     // Si el error tiene un código de estado específico, usarlo
     const statusCode = err.statusCode || err.status || 500;
 
+    // Contexto enriquecido para el log
+    const logContext = {
+        err: statusCode >= 500 ? err : { message: err.message }, // Stack solo para 500
+        url: req?.originalUrl,
+        method: req?.method,
+        ip: req?.ip,
+        userId: req?.user?._id || req?.user?.id, // Si el usuario está autenticado
+        requestId: req?.id // Para correlación
+    };
+
     if (statusCode >= 500) {
-        log.error({ err, url: req?.originalUrl, method: req?.method }, 'Error capturado por errorHandler');
+        log.error(logContext, 'Error capturado por errorHandler');
     } else {
-        // Para advertencias (4xx), evitamos el stack trace ruidoso
-        log.warn({ err: { message: err.message }, url: req?.originalUrl, method: req?.method }, 'Advertencia capturada por errorHandler');
+        log.warn(logContext, 'Advertencia capturada por errorHandler');
     }
 
     // Formatear respuesta de error
