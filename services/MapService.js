@@ -79,6 +79,11 @@ class MapService {
                 error.statusCode = 404;
                 throw error;
             }
+            if (error.name === 'CastError') {
+                const castError = new Error('Invalid ID format');
+                castError.statusCode = 400;
+                throw castError;
+            }
             const internalError = new Error(error.message || ERROR_MESSAGES.INTERNAL_ERROR);
             internalError.statusCode = 500;
             throw internalError;
