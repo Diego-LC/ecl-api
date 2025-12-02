@@ -47,9 +47,11 @@ app.use(express.json());
 app.use(pinoHttp({
     logger,
     autoLogging: process.env.LOG_HTTP !== 'false' && process.env.NODE_ENV !== 'test',
-    customLogLevel: (res, err) => {
-        if (err || res.statusCode >= 500) return 'error';
-        if (res.statusCode >= 400) return 'warn';
+    customLogLevel: (req, res, err) => {
+        if (res.statusCode === 404 && req.url.startsWith('/uploads/')) return 'silent';
+        if (res.statusCode >= 500) return 'error';
+        if (res.statusCode >= 400 && res.statusCode < 500) return 'warn';
+        if (err) return 'error';
         return 'info';
     },
     serializers: {
