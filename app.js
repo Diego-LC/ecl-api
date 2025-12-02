@@ -28,7 +28,13 @@ const httpRequestDurationMicroseconds = new client.Histogram({
 app.use((req, res, next) => {
   const end = httpRequestDurationMicroseconds.startTimer();
   res.on('finish', () => {
-    end({ method: req.method, route: req.route ? req.route.path : req.path, code: res.statusCode });
+    // Construir la ruta completa incluyendo el prefijo (baseUrl)
+    const routePath = req.route ? (req.baseUrl + req.route.path) : req.path;
+    end({ 
+        method: req.method, 
+        route: routePath, 
+        code: res.statusCode 
+    });
   });
   next();
 });
