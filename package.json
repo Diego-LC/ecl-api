@@ -56,6 +56,7 @@
     "collectCoverageFrom": [
       "**/*.js",
       "!tests/**",
+      "!ecl-database/init-mongo.js",
       "!node_modules/**",
       "!coverage/**",
       "!jest.config.js"
